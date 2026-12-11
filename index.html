@@ -167,8 +167,8 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
 {
 
 // ===== CONFIGURAÇÃO SUPABASE (preencha com os dados do seu projeto) =====
-const SUPABASE_URL=https://ygjifixeanihrxsvhwzz.supabase.co
-const SUPABASE_KEY=sb_publishable_9czhyllHHVv6ZFDTHzroxg_du_D7AwN3
+const SUPABASE_URL='https://ygjifixeanihrxsvhwzz.supabase.co';
+const SUPABASE_KEY='sb_publishable_9czhyllHHVv6ZFDTHzroxg_du_D7AwN';
 // =======================================================================
 const sb=window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const chk_=r=>{if(r.error)throw new Error(r.error.message);return r};
