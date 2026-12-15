@@ -70,10 +70,14 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
   </div>
   <form id="fRet" class="card hide">
     <h2>Retirada de tablet</h2>
-    <div class="row"><div><label for="rNome">Nome</label><input id="rNome" required autocomplete="given-name"></div><div><label for="rSob">Sobrenome</label><input id="rSob" required autocomplete="family-name"></div></div>
+    <label for="rNome">Nome e sobrenome</label><input id="rNome" required autocomplete="name" placeholder="Ex: Maria Silva">
     <label for="rMat">Matrícula</label><input id="rMat" required inputmode="numeric">
     <label for="rTab">Tablet</label><select id="rTab" required></select>
     <label>Checklist de estado na retirada</label><div class="chk" id="rChk"></div>
+    <div class="ck" style="margin-top:8px"><span>Tablet está com chip?</span><div class="seg" id="rChip"><button type="button" class="ok" data-v="sim">OK</button><button type="button" class="nok" data-v="nao">Avaria</button></div></div>
+    <label>Foto da tela ligada</label>
+    <label class="drop" for="rFotos">📷 Toque para tirar ou anexar a foto da tela ligada</label><input id="rFotos" type="file" accept="image/*" capture="environment" multiple class="hide">
+    <div class="thumbs" id="rThumbs"></div>
     <label for="rObs">Observações (opcional)</label><textarea id="rObs" rows="2"></textarea>
     <p class="err" id="rErr"></p>
     <div class="row"><button type="button" class="btn sec" data-back>Voltar</button><button class="btn" id="rBtn">Confirmar retirada</button></div>
@@ -81,6 +85,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
   <form id="fDevBusca" class="card hide">
     <h2>Devolução de tablet</h2>
     <label for="dMat">Sua matrícula</label><input id="dMat" required inputmode="numeric">
+    <div id="dSelBox" class="hide"><label for="dSel">Qual tablet você está devolvendo?</label><select id="dSel"></select></div>
     <p class="err" id="dErr0"></p>
     <div class="row"><button type="button" class="btn sec" data-back>Voltar</button><button class="btn">Buscar meu uso</button></div>
   </form>
@@ -139,7 +144,7 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
   </div>
   <div data-v="usos" class="hide">
     <div class="tools"><input id="uBusca" placeholder="Buscar nome, matrícula ou tablet"><input id="uData" type="date"><button class="btn sec" id="uCsv">Copiar CSV</button></div>
-    <table class="stack"><thead><tr><th>Tablet</th><th>Colaborador</th><th>Matrícula</th><th>Retirada</th><th>Devolução</th><th class="n">Duração</th><th>Estado</th><th class="n">Fotos</th><th></th></tr></thead><tbody id="tUsos"></tbody></table>
+    <table class="stack"><thead><tr><th>Tablet</th><th>Colaborador</th><th>Matrícula</th><th>Retirada</th><th>Devolução</th><th class="n">Duração</th><th>Chip</th><th>Estado</th><th class="n">Fotos</th><th></th></tr></thead><tbody id="tUsos"></tbody></table>
   </div>
   <div data-v="fotos" class="hide">
     <div class="tools"><input id="fBusca" placeholder="Filtrar por nome ou matrícula"></div>
@@ -188,9 +193,11 @@ const ASSETS={upload:async f=>{const pasta=f.name.split('_').slice(0,2).join('_'
 const pub=id=>sb.storage.from('fotos').getPublicUrl(id).data.publicUrl;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Matrículas liberadas para retirar vários tablets ao mesmo tempo
+const MULTI=['30103916'];
 const ITENS=['Tela sem trincas ou riscos','Carcaça sem amassados','Liga e funciona normalmente','Bateria carregada','Carregador e cabo','Capa protetora'];
 const ST={disponivel:'Disponível',em_uso:'Em uso',indisponivel:'Indisponível',manutencao:'Manutenção'};
-let db=null,tablets=[],usos=[],gestores=[],gestor=null,usoDev=null,fotos=[],tick=null,aba='painel';
+let fotosRet=[],db=null,tablets=[],usos=[],gestores=[],gestor=null,usoDev=null,fotos=[],tick=null,aba='painel';
 const fmtD=ms=>{if(!ms&&ms!==0)return'—';const s=Math.max(0,Math.floor(ms/1000));return[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const fmtH=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const show=id=>{['loading','pub','login','adm'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));$('#hdrBtn').classList.toggle('hide',id!=='adm')};
@@ -217,21 +224,31 @@ const cap=s=>s.trim().toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 // ---------- retirada ----------
 $('#goRet').onclick=()=>{const disp=tablets.filter(t=>t.status==='disponivel');
  $('#rTab').innerHTML=disp.length?'<option value="">Selecione…</option>'+disp.map(t=>`<option value="${esc(t.id)}">${esc(t.codigo)}${t.modelo?' · '+esc(t.modelo):''}</option>`).join(''):'<option value="">Nenhum tablet disponível no momento</option>';
- chk($('#rChk'));err('#rErr');$('#fRet').reset();pv('fRet')};
+ chk($('#rChk'));$$('#rChip button').forEach(b=>b.classList.remove('on'));fotosRet=[];$('#rThumbs').innerHTML='';err('#rErr');$('#fRet').reset();pv('fRet')};
+$('#rFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotosRet.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#rThumbs').append(i)}catch(x){err('#rErr',x.message)}}e.target.value=''};
 $('#fRet').onsubmit=async e=>{e.preventDefault();const tab=tablets.find(t=>t.id===$('#rTab').value),c=readChk($('#rChk')),mat=$('#rMat').value.trim();
  if(!tab)return err('#rErr','Selecione um tablet disponível.');if(c.includes(null))return err('#rErr','Marque todos os itens do checklist.');
- if(usos.some(u=>u.status==='ativo'&&u.matricula===mat))return err('#rErr','Esta matrícula já tem um tablet em uso. Faça a devolução primeiro.');
+ const chip=$('#rChip .on')?.dataset.v;if(!chip)return err('#rErr','Informe se o tablet está com chip.');if(!fotosRet.length)return err('#rErr','Anexe a foto da tela ligada.');
+ if(!MULTI.includes(mat)&&usos.some(u=>u.status==='ativo'&&u.matricula===mat))return err('#rErr','Esta matrícula já tem um tablet em uso. Faça a devolução primeiro.');
  if(tab.status!=='disponivel')return err('#rErr','Este tablet acabou de ser retirado. Escolha outro.');
  $('#rBtn').disabled=true;try{const id='u'+Date.now()+Math.random().toString(36).slice(2,6);
-  await db.collection('usos').doc(id).set({tabletId:tab.id,tabletCodigo:tab.codigo,nome:cap($('#rNome').value),sobrenome:cap($('#rSob').value),matricula:mat,inicio:Date.now(),fim:null,status:'ativo',chkRet:c,obsRet:$('#rObs').value.trim(),chkDev:null,fotos:[],obsDev:''});
+  const d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+  const pn=cap($('#rNome').value).split(' ')[0].normalize('NFD').replace(/[^\w]/g,'').toLowerCase(),listaRet=[];
+  for(let i=0;i<fotosRet.length;i++){err('#rErr',`Enviando foto ${i+1} de ${fotosRet.length}…`);const nome=`${pn}_${mat}_tab${String(tab.codigo).replace(/[^\w]/g,'')}_${stamp}_chip${i+1}.jpg`;
+   const r=await ASSETS.upload(new File([fotosRet[i]],nome,{type:'image/jpeg'}));listaRet.push({id:r.id,nome})}err('#rErr');
+  await db.collection('usos').doc(id).set({tabletId:tab.id,tabletCodigo:tab.codigo,nome:cap($('#rNome').value),sobrenome:'',matricula:mat,inicio:Date.now(),fim:null,status:'ativo',chkRet:c,chip,fotosRet:listaRet,obsRet:$('#rObs').value.trim(),chkDev:null,fotos:[],obsDev:''});
   await db.collection('tablets').doc(tab.id).update({status:'em_uso',usoAtual:id});
   $('#doneT').textContent='Retirada registrada';$('#doneM').textContent=`Tablet ${tab.codigo} com ${cap($('#rNome').value)}. O tempo de uso começou a contar agora.`;pv('pDone')}
  catch(x){err('#rErr','Erro ao salvar: '+x.message)}$('#rBtn').disabled=false};
 
 // ---------- devolução ----------
-$('#goDev').onclick=()=>{$('#fDevBusca').reset();err('#dErr0');pv('fDevBusca')};
-$('#fDevBusca').onsubmit=e=>{e.preventDefault();usoDev=usos.find(u=>u.status==='ativo'&&u.matricula===$('#dMat').value.trim());
- if(!usoDev)return err('#dErr0','Nenhum tablet em uso para esta matrícula.');
+$('#goDev').onclick=()=>{$('#fDevBusca').reset();$('#dSelBox').classList.add('hide');$('#dSel').innerHTML='';err('#dErr0');pv('fDevBusca')};
+$('#dMat').oninput=()=>{$('#dSelBox').classList.add('hide');$('#dSel').innerHTML=''};
+$('#fDevBusca').onsubmit=e=>{e.preventDefault();const ativos=usos.filter(u=>u.status==='ativo'&&u.matricula===$('#dMat').value.trim());
+ if(!ativos.length)return err('#dErr0','Nenhum tablet em uso para esta matrícula.');
+ if(ativos.length>1){if($('#dSelBox').classList.contains('hide')||!$('#dSel').value){$('#dSel').innerHTML='<option value="">Selecione…</option>'+ativos.map(u=>`<option value="${esc(u.id)}">Tablet ${esc(u.tabletCodigo)} · retirado ${fmtH(u.inicio)}</option>`).join('');$('#dSelBox').classList.remove('hide');return err('#dErr0','Você tem '+ativos.length+' tablets em uso. Escolha qual está devolvendo.')}
+  usoDev=ativos.find(u=>u.id===$('#dSel').value)}else usoDev=ativos[0];
+ if(!usoDev)return err('#dErr0','Escolha qual tablet está devolvendo.');err('#dErr0');
  $('#dTit').textContent=`Devolução · Tablet ${usoDev.tabletCodigo} · ${usoDev.nome}`;chk($('#dChk'));fotos=[];$('#dThumbs').innerHTML='';$('#dObs').value='';err('#dErr');
  clearInterval(tick);const up=()=>$('#dTimer').textContent=fmtD(Date.now()-usoDev.inicio);up();tick=setInterval(up,1000);pv('fDev')};
 const shrink=f=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);c.toBlob(b=>b?res(b):rej(new Error('imagem inválida')),'image/jpeg',.82)};img.onerror=()=>rej(new Error('Não foi possível ler a imagem'));img.src=URL.createObjectURL(f)});
@@ -271,15 +288,15 @@ function render(){if(!gestor)return;
  $('#tIndisp').innerHTML=ind.length?ind.map(t=>`<tr><td>${esc(t.codigo)}</td><td>${pill(t.status)}</td><td>${esc(t.obs||'—')}</td><td class="act"><button class="btn sm" data-lib="${esc(t.id)}">Liberar</button></td></tr>`).join(''):'<tr><td colspan="4" class="mut">Todos os tablets estão operando.</td></tr>';
  const q=$('#tBusca').value.toLowerCase();
  $('#tTabs').innerHTML=tablets.filter(t=>(t.codigo+' '+(t.modelo||'')).toLowerCase().includes(q)).map(t=>`<tr><td><b>${esc(t.codigo)}</b></td><td>${esc(t.modelo||'—')}</td><td>${pill(t.status)}</td><td>${esc(t.obs||'')}</td><td class="n">${usos.filter(u=>u.tabletId===t.id).length}</td><td class="act"><button class="btn sm sec" data-et="${esc(t.id)}">Editar</button> <button class="btn sm dan" data-xt="${esc(t.id)}">Excluir</button></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Nenhum tablet cadastrado. Clique em “+ Novo tablet”.</td></tr>';
- $('#tUsos').innerHTML=filtUsos().map(u=>`<tr><td>${esc(u.tabletCodigo)}</td><td>${esc(u.nome+' '+u.sobrenome)}</td><td>${esc(u.matricula)}</td><td>${fmtH(u.inicio)}</td><td>${fmtH(u.fim)}</td><td class="n">${u.fim?fmtD(u.fim-u.inicio):fmtD(Date.now()-u.inicio)}</td><td>${estado(u)}</td><td class="n">${(u.fotos||[]).length}</td><td class="act"><button class="btn sm sec" data-eu="${esc(u.id)}">Editar</button> <button class="btn sm dan" data-xu="${esc(u.id)}">Excluir</button></td></tr>`).join('')||'<tr><td colspan="9" class="mut">Nenhum registro.</td></tr>';
- const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>(u.fotos||[]).length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...u.fotos.map(f=>({...f,exp:(u.fim||Date.now())+TTL})))});
+ $('#tUsos').innerHTML=filtUsos().map(u=>`<tr><td>${esc(u.tabletCodigo)}</td><td>${esc(u.nome+' '+u.sobrenome)}</td><td>${esc(u.matricula)}</td><td>${fmtH(u.inicio)}</td><td>${fmtH(u.fim)}</td><td class="n">${u.fim?fmtD(u.fim-u.inicio):fmtD(Date.now()-u.inicio)}</td><td>${u.chip==='sim'?'Com chip':u.chip==='nao'?'Sem chip':'—'}</td><td>${estado(u)}</td><td class="n">${(u.fotosRet||[]).length+(u.fotos||[]).length}</td><td class="act"><button class="btn sm sec" data-eu="${esc(u.id)}">Editar</button> <button class="btn sm dan" data-xu="${esc(u.id)}">Excluir</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut">Nenhum registro.</td></tr>';
+ const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>[...(u.fotosRet||[]),...(u.fotos||[])].length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>({...f,exp:(u.fim||Date.now())+TTL})))});
  $('#gal').innerHTML=Object.keys(grp).sort().map(k=>`<div><div class="who">${esc(k)} <span class="mut">(${grp[k].length} fotos)</span></div><div class="ph">${grp[k].map(f=>`<a href="${esc(pub(f.id))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(pub(f.id))}" alt="">${esc(f.nome)}<br><b style="color:var(--bad)">expira em ${Math.max(0,Math.ceil((f.exp-Date.now())/36e5))}h</b></a>`).join('')}</div></div>`).join('')||'<p class="mut">Nenhuma foto disponível.</p>';
  $('#tGest').innerHTML=gestores.map(g=>`<tr><td>${esc(g.nome)}</td><td>${esc(g.matricula)}</td><td class="act">${gestores.length>1?`<button class="btn sm dan" data-xg="${esc(g.id)}">Remover</button>`:''}</td></tr>`).join('');
 }
 const TTL=25*36e5;let purging=false;
 async function purge(){if(!gestor||purging)return;const assets=ASSETS;if(!assets)return;purging=true;
- try{for(const u of usos.filter(u=>u.fim&&(u.fotos||[]).length&&Date.now()-u.fim>TTL)){for(const f of u.fotos){try{await assets.delete(f.id)}catch{}}
-  await db.collection('usos').doc(u.id).update({fotos:[],fotosExcluidas:u.fotos.length})}}finally{purging=false}}
+ try{for(const u of usos.filter(u=>u.fim&&[...(u.fotosRet||[]),...(u.fotos||[])].length&&Date.now()-u.fim>TTL)){const todas=[...(u.fotosRet||[]),...(u.fotos||[])];for(const f of todas){try{await assets.delete(f.id)}catch{}}
+  await db.collection('usos').doc(u.id).update({fotos:[],fotosRet:[],fotosExcluidas:todas.length})}}finally{purging=false}}
 setInterval(purge,6e5);
 function filtUsos(){const q=$('#uBusca').value.toLowerCase(),d=$('#uData').value;return usos.filter(u=>(u.nome+' '+u.sobrenome+' '+u.matricula+' '+u.tabletCodigo).toLowerCase().includes(q)&&(!d||new Date(u.inicio).toLocaleDateString('sv')===d))}
 setInterval(()=>$$('[data-ini]').forEach(td=>td.textContent=fmtD(Date.now()-td.dataset.ini)),1000);
@@ -296,7 +313,7 @@ function editTab(t){$('#dlgOk').textContent='Salvar';dlg(t?'Editar tablet':'Novo
  const id=t?.id||'t'+Date.now();await db.collection('tablets').doc(id).set({codigo:cod,modelo:$('#xM').value.trim(),status:$('#xS').value,obs:$('#xO').value.trim(),usoAtual:t?.usoAtual||null})})}
 function editUso(u){$('#dlgOk').textContent='Salvar';const dt=ms=>ms?new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
  dlg('Editar registro de uso',`<div class="row"><div><label for="yN">Nome</label><input id="yN" value="${esc(u.nome)}"></div><div><label for="yS">Sobrenome</label><input id="yS" value="${esc(u.sobrenome)}"></div></div><label for="yM">Matrícula</label><input id="yM" value="${esc(u.matricula)}"><div class="row"><div><label for="yI">Retirada</label><input id="yI" type="datetime-local" value="${dt(u.inicio)}"></div><div><label for="yF">Devolução</label><input id="yF" type="datetime-local" value="${dt(u.fim)}"></div></div><label for="yO">Observações</label><textarea id="yO" rows="3">${esc([u.obsRet,u.obsDev].filter(Boolean).join(' | '))}</textarea>
- <p class="mut">Retirada: ${u.chkRet?ITENS.map((x,i)=>esc(x)+': '+(u.chkRet[i]==='ok'?'OK':'Avaria')).join(' · '):'—'}<br>Devolução: ${u.chkDev?ITENS.map((x,i)=>esc(x)+': '+(u.chkDev[i]==='ok'?'OK':'Avaria')).join(' · '):'em uso'}</p>`,async()=>{
+ <p class="mut">Chip na retirada: ${u.chip==='sim'?'Sim':u.chip==='nao'?'Não':'—'}<br>Retirada: ${u.chkRet?ITENS.map((x,i)=>esc(x)+': '+(u.chkRet[i]==='ok'?'OK':'Avaria')).join(' · '):'—'}<br>Devolução: ${u.chkDev?ITENS.map((x,i)=>esc(x)+': '+(u.chkDev[i]==='ok'?'OK':'Avaria')).join(' · '):'em uso'}</p>`,async()=>{
  const ini=new Date($('#yI').value).getTime(),fim=$('#yF').value?new Date($('#yF').value).getTime():null;if(fim&&fim<ini)throw new Error('Devolução antes da retirada.');
  const patch={nome:$('#yN').value.trim(),sobrenome:$('#yS').value.trim(),matricula:$('#yM').value.trim(),inicio:ini,fim,duracao:fim?fim-ini:null,obsDev:$('#yO').value.trim(),obsRet:''};
  if(fim&&u.status==='ativo'){patch.status='concluido';await db.collection('tablets').doc(u.tabletId).update({status:'disponivel',usoAtual:null})}
@@ -311,7 +328,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.xg)confirmar('Remover gestor?',()=>db.collection('gestores').doc(d.xg).delete());
 });
 $('#gForm').onsubmit=async e=>{e.preventDefault();const m=$('#gMat').value.trim();await db.collection('gestores').doc('g'+m.replace(/\W/g,'')).set({nome:cap($('#gNome').value),matricula:m});e.target.reset()};
-$('#uCsv').onclick=async()=>{const l=[['Tablet','Nome','Sobrenome','Matricula','Retirada','Devolucao','Duracao','Estado devolucao','Fotos','Observacoes']].concat(filtUsos().map(u=>[u.tabletCodigo,u.nome,u.sobrenome,u.matricula,fmtH(u.inicio),fmtH(u.fim),u.fim?fmtD(u.fim-u.inicio):'em uso',!u.chkDev?'em uso':u.chkDev.includes('nok')?'Avaria':'OK',(u.fotos||[]).map(f=>f.nome).join(' '),[u.obsRet,u.obsDev].filter(Boolean).join(' | ')]));
+$('#uCsv').onclick=async()=>{const l=[['Tablet','Nome','Sobrenome','Matricula','Retirada','Devolucao','Duracao','Chip na retirada','Estado devolucao','Fotos','Observacoes']].concat(filtUsos().map(u=>[u.tabletCodigo,u.nome,u.sobrenome,u.matricula,fmtH(u.inicio),fmtH(u.fim),u.fim?fmtD(u.fim-u.inicio):'em uso',u.chip==='sim'?'Sim':u.chip==='nao'?'Nao':'',!u.chkDev?'em uso':u.chkDev.includes('nok')?'Avaria':'OK',[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>f.nome).join(' '),[u.obsRet,u.obsDev].filter(Boolean).join(' | ')]));
  try{await navigator.clipboard.writeText(l.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n'));$('#uCsv').textContent='Copiado!'}catch{$('#uCsv').textContent='Não foi possível copiar'}setTimeout(()=>$('#uCsv').textContent='Copiar CSV',2000)};
 $('#qGen').onclick=()=>{const u=$('#qUrl').value.trim();if(!/^https:\/\//.test(u))return;const box=$('#qrBox');box.innerHTML='';box.classList.remove('hide');if(window.QRCode)new QRCode(box,{text:u,width:240,height:240,colorDark:'#FF6B00',colorLight:'#ffffff'});else box.textContent='Biblioteca de QR indisponível.'};
 }
