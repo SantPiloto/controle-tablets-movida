@@ -163,8 +163,12 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
     <table class="stack"><thead><tr><th>Tablet</th><th>Colaborador</th><th>Matrícula</th><th>Retirada</th><th>Devolução</th><th class="n">Duração</th><th>Chip</th><th>Estado</th><th class="n">Fotos</th><th></th></tr></thead><tbody id="tUsos"></tbody></table>
   </div>
   <div data-v="fotos" class="hide">
+    <div class="history-switch" id="photoSwitch" role="group" aria-label="Tipo de usuário nas fotos">
+      <button type="button" class="on" data-photo-kind="colaboradores" aria-pressed="true">Colaboradores Movida</button>
+      <button type="button" data-photo-kind="freelancers" aria-pressed="false">Freelancers RPA</button>
+    </div>
     <div class="tools"><input id="fBusca" placeholder="Filtrar por nome ou matrícula"></div>
-    <p class="mut">Todas as fotos ficam concentradas aqui, nomeadas como <b>primeironome_matrícula_tablet_data</b> e agrupadas por colaborador. <b>Elas são excluídas automaticamente 25h após a devolução</b> — salve na nuvem antes disso.</p>
+    <p class="mut">Fotos separadas por tipo de usuário, nomeadas como <b>primeironome_matrícula_tablet_data</b> e agrupadas por pessoa. <b>Elas são excluídas automaticamente 25h após a devolução</b> — salve na nuvem antes disso.</p>
     <div class="gal" id="gal"></div>
   </div>
   <div data-v="gestores" class="hide">
@@ -215,7 +219,7 @@ const normMat=s=>String(s??'').normalize('NFKC').trim().replace(/[\s.-]/g,'');
 const sameMat=(a,b)=>{const x=normMat(a),y=normMat(b);return !!x&&x===y};
 const ITENS=['Tela sem trincas ou riscos','Carcaça sem amassados','Liga e funciona normalmente','Bateria carregada','Carregador e cabo','Capa protetora'];
 const ST={disponivel:'Disponível',em_uso:'Em uso',indisponivel:'Indisponível',manutencao:'Manutenção'};
-let fotosRet=[],db=null,tablets=[],usos=[],gestores=[],gestor=null,usoDev=null,fotos=[],tick=null,aba='painel',fluxo='',freelancer=false,photoIndices={},historyKind='colaboradores';
+let fotosRet=[],db=null,tablets=[],usos=[],gestores=[],gestor=null,usoDev=null,fotos=[],tick=null,aba='painel',fluxo='',freelancer=false,photoIndices={},historyKind='colaboradores',photoKind='colaboradores';
 const fmtD=ms=>{if(!ms&&ms!==0)return'—';const s=Math.max(0,Math.floor(ms/1000));return[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const fmtH=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const show=id=>{['loading','pub','login','adm'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));$('#hdrBtn').classList.toggle('hide',id!=='adm')};
@@ -326,7 +330,8 @@ function render(){if(!gestor)return;
  const categoriaUsos=filtUsos();
  $('#tUsos').innerHTML=categoriaUsos.map(u=>`<tr><td>${esc(u.tabletCodigo)}</td><td>${esc(u.nome+' '+u.sobrenome)}</td><td>${esc(u.matricula)}</td><td>${fmtH(u.inicio)}</td><td>${fmtH(u.fim)}</td><td class="n">${u.fim?fmtD(u.fim-u.inicio):fmtD(Date.now()-u.inicio)}</td><td>${u.chip==='sim'?'Com chip':u.chip==='nao'?'Sem chip':'—'}</td><td>${estado(u)}</td><td class="n">${(u.fotosRet||[]).length+(u.fotos||[]).length}</td><td class="act"><button class="btn sm sec" data-eu="${esc(u.id)}">Editar</button> <button class="btn sm dan" data-xu="${esc(u.id)}">Excluir</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut">Nenhum registro nesta categoria.</td></tr>';
  $$('#historySwitch button').forEach(b=>{const selected=b.dataset.historyKind===historyKind;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected))});
- const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>[...(u.fotosRet||[]),...(u.fotos||[])].length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>({...f,exp:(u.fim||Date.now())+TTL})))});
+ $$('#photoSwitch button').forEach(b=>{const selected=b.dataset.photoKind===photoKind;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected))});
+ const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>(photoKind==='freelancers'?u.tipoUsuario==='freelancer-rpa':u.tipoUsuario!=='freelancer-rpa')&&[...(u.fotosRet||[]),...(u.fotos||[])].length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>({...f,exp:(u.fim||Date.now())+TTL})))});
  $('#gal').innerHTML=Object.keys(grp).sort().map(k=>{const fotosGrupo=grp[k],i=Math.min(photoIndices[k]||0,fotosGrupo.length-1),f=fotosGrupo[i],url=pub(f.id);photoIndices[k]=i;return `<div><div class="who">${esc(k)} <span class="mut">(${fotosGrupo.length} fotos)</span></div><div class="ph"><button type="button" class="btn sec photo-nav" data-photo-prev="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Foto anterior"${i===0?' disabled':''}>‹</button><a class="photo-link" href="${esc(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(url)}" alt="Foto ${i+1} de ${fotosGrupo.length}"><span>${esc(f.nome)} · ${i+1} de ${fotosGrupo.length}</span><br><b style="color:var(--bad)">expira em ${Math.max(0,Math.ceil((f.exp-Date.now())/36e5))}h</b></a><button type="button" class="btn sec photo-nav" data-photo-next="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Próxima foto"${i===fotosGrupo.length-1?' disabled':''}>›</button></div></div>`}).join('')||'<p class="mut">Nenhuma foto disponível.</p>';
  $('#tGest').innerHTML=gestores.map(g=>`<tr><td>${esc(g.nome)}</td><td>${esc(g.matricula)}</td><td class="act">${gestores.length>1?`<button class="btn sm dan" data-xg="${esc(g.id)}">Remover</button>`:''}</td></tr>`).join('');
 }
@@ -367,6 +372,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 });
 $('#gForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#gMat').value);if(!m)return;await db.collection('gestores').doc('g'+m.replace(/\W/g,'')).set({nome:cap($('#gNome').value),matricula:m});e.target.reset()};
 $('#historySwitch').onclick=e=>{const b=e.target.closest('button[data-history-kind]');if(!b)return;historyKind=b.dataset.historyKind;render()};
+$('#photoSwitch').onclick=e=>{const b=e.target.closest('button[data-photo-kind]');if(!b)return;photoKind=b.dataset.photoKind;render()};
 $('#uCsv').onclick=async()=>{const l=[['Tablet','Nome','Sobrenome','Matricula','Retirada','Devolucao','Duracao','Chip na retirada','Estado devolucao','Fotos','Observacoes']].concat(filtUsos().map(u=>[u.tabletCodigo,u.nome,u.sobrenome,u.matricula,fmtH(u.inicio),fmtH(u.fim),u.fim?fmtD(u.fim-u.inicio):'em uso',u.chip==='sim'?'Sim':u.chip==='nao'?'Nao':'',!u.chkDev?'em uso':u.chkDev.includes('nok')?'Avaria':'OK',[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>f.nome).join(' '),[u.obsRet,u.obsDev].filter(Boolean).join(' | ')]));
  try{await navigator.clipboard.writeText(l.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n'));$('#uCsv').textContent='Copiado!'}catch{$('#uCsv').textContent='Não foi possível copiar'}setTimeout(()=>$('#uCsv').textContent='Copiar CSV',2000)};
 $('#qGen').onclick=()=>{const u=$('#qUrl').value.trim();if(!/^https:\/\//.test(u))return;const box=$('#qrBox');box.innerHTML='';box.classList.remove('hide');if(window.QRCode)new QRCode(box,{text:u,width:240,height:240,colorDark:'#FF6B00',colorLight:'#ffffff'});else box.textContent='Biblioteca de QR indisponível.'};
