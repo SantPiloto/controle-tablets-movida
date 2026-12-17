@@ -100,8 +100,8 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
     <h2 id="dTit">Devolução</h2>
     <p class="mut">Tempo de uso</p><div class="timer" id="dTimer">00:00:00</div>
     <label>Checklist de estado na devolução</label><div class="chk" id="dChk"></div>
-    <label>Fotos do tablet (frente, verso e laterais)</label>
-    <label class="drop" for="dFotos">Toque para tirar ou anexar fotos</label><input id="dFotos" type="file" accept="image/*" multiple capture="environment" class="hide">
+    <label>Fotos do tablet (frente, verso e laterais) — obrigatório</label>
+    <label class="drop" for="dFotos">Toque para tirar ou anexar fotos</label><input id="dFotos" type="file" accept="image/*" multiple capture="environment" class="hide" aria-required="true">
     <div class="thumbs" id="dThumbs"></div>
     <label for="dObs">Observações (opcional)</label><textarea id="dObs" rows="2"></textarea>
     <p class="err" id="dErr"></p>
@@ -293,7 +293,7 @@ $('#fDevBusca').onsubmit=e=>{e.preventDefault();const identificador=freelancer?$
 const shrink=f=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);c.toBlob(b=>b?res(b):rej(new Error('imagem inválida')),'image/jpeg',.82)};img.onerror=()=>rej(new Error('Não foi possível ler a imagem'));img.src=URL.createObjectURL(f)});
 $('#dFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotos.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#dThumbs').append(i)}catch(x){err('#dErr',x.message)}}e.target.value=''};
 $('#fDev').onsubmit=async e=>{e.preventDefault();const c=readChk($('#dChk'));
- if(c.includes(null))return err('#dErr','Marque todos os itens do checklist.');if(!fotos.length)return err('#dErr','Anexe ao menos uma foto do tablet.');
+ if(c.includes(null))return err('#dErr','Marque todos os itens do checklist.');if(!fotos.length)return err('#dErr','O anexo das imagens é obrigatório.');
  const assets=ASSETS;if(!assets)return err('#dErr','Sem permissão para enviar fotos. Peça à gerência para liberar seu acesso como colaborador.');
  $('#dBtn').disabled=true;try{const u=usoDev,d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
   const pn=u.nome.split(' ')[0].normalize('NFD').replace(/[^\w]/g,'').toLowerCase(),lista=[];
