@@ -234,6 +234,7 @@ const cpfValido=s=>{const n=s.replace(/\D/g,'');if(n.length!==11||/^(\d)\1{10}$/
  let soma=0;for(let i=0;i<9;i++)soma+=Number(n[i])*(10-i);let dig=(soma*10)%11;if(dig===10)dig=0;if(dig!==Number(n[9]))return false;
  soma=0;for(let i=0;i<10;i++)soma+=Number(n[i])*(11-i);dig=(soma*10)%11;if(dig===10)dig=0;return dig===Number(n[10])};
 const nomeNormalizado=s=>s.trim().replace(/\s+/g,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const nomeCompativel=(a,b)=>{const x=nomeNormalizado(a),y=nomeNormalizado(b);return x===y||x.startsWith(y+' ')||y.startsWith(x+' ')};
 
 // ---------- dados ----------
 (async()=>{
@@ -283,7 +284,7 @@ $('#dMat').oninput=()=>{$('#dSelBox').classList.add('hide');$('#dSel').innerHTML
 $('#fDevBusca').onsubmit=e=>{e.preventDefault();const identificador=freelancer?$('#dMat').value.replace(/\D/g,''):normMat($('#dMat').value);
  if(freelancer&&!cpfValido(identificador))return err('#dErr0','Informe um CPF válido.');
  if(!freelancer&&!identificador)return err('#dErr0','Informe uma matrícula válida.');
- const ativos=usos.filter(u=>u.status==='ativo'&&(freelancer?u.matricula===identificador:sameMat(u.matricula,identificador))&&(!freelancer||u.tipoUsuario==='freelancer-rpa'&&nomeNormalizado(u.nome)===nomeNormalizado($('#dNome').value)));
+ const ativos=usos.filter(u=>u.status==='ativo'&&(freelancer?u.matricula===identificador:sameMat(u.matricula,identificador))&&(!freelancer||u.tipoUsuario==='freelancer-rpa'&&nomeCompativel(u.nome,$('#dNome').value)));
  if(!ativos.length)return err('#dErr0',freelancer?'Nenhum tablet encontrado para este nome e CPF.':'Nenhum tablet em uso para esta matrícula.');
  if(ativos.length>1){if($('#dSelBox').classList.contains('hide')||!$('#dSel').value){$('#dSel').innerHTML='<option value="">Selecione…</option>'+ativos.map(u=>`<option value="${esc(u.id)}">Tablet ${esc(u.tabletCodigo)} · retirado ${fmtH(u.inicio)}</option>`).join('');$('#dSelBox').classList.remove('hide');return err('#dErr0','Você tem '+ativos.length+' tablets em uso. Escolha qual está devolvendo.')}
   usoDev=ativos.find(u=>u.id===$('#dSel').value)}else usoDev=ativos[0];
