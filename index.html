@@ -60,6 +60,8 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
 .invList{display:grid;gap:8px}
 .invItem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
 .invItem b{font-size:16px}.invItem small{display:block;color:var(--mut);font-size:13px}
+.termo{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:12px 14px;border:1.5px solid var(--or);border-radius:12px;background:var(--soft);font-weight:600;font-size:14px;cursor:pointer}
+.termo input{width:24px;min-height:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--or)}
 .done{text-align:center}.done .big{font-size:56px;color:var(--ok)}
 </style>
 <section id="pub" class="pub hide">
@@ -80,8 +82,9 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
   </div>
   <form id="fRet" class="card hide">
     <h2>Retirada de tablet</h2>
+    <label for="rMat" id="rMatLabel">Matrícula</label><input id="rMat" required inputmode="numeric" autocomplete="off">
+    <p class="mut" id="rMatHint" style="margin:4px 0 0;min-height:1.2em"></p>
     <label for="rNome">Nome e sobrenome</label><input id="rNome" required autocomplete="name" placeholder="Ex: Maria Silva">
-    <label for="rMat" id="rMatLabel">Matrícula</label><input id="rMat" required inputmode="numeric">
     <label for="rTab">Tablet</label><select id="rTab" required></select>
     <label>Checklist de estado na retirada</label><div class="chk" id="rChk"></div>
     <div class="ck" style="margin-top:8px"><span>Tablet está com chip?</span><div class="seg" id="rChip"><button type="button" class="ok" data-v="sim">OK</button><button type="button" class="nok" data-v="nao">Avaria</button></div></div>
@@ -89,6 +92,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
     <label class="drop" for="rFotos">📷 Toque para tirar ou anexar a foto da tela ligada</label><input id="rFotos" type="file" accept="image/*" capture="environment" multiple class="hide">
     <div class="thumbs" id="rThumbs"></div>
     <label for="rObs">Observações (opcional)</label><textarea id="rObs" rows="2"></textarea>
+    <label class="termo" for="rTermo"><input type="checkbox" id="rTermo"><span id="rTermoTxt"></span></label>
     <p class="err" id="rErr"></p>
     <div class="row"><button type="button" class="btn sec" data-back>Voltar</button><button class="btn" id="rBtn">Confirmar retirada</button></div>
   </form>
@@ -158,6 +162,13 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
 
 <!-- GERÊNCIA -->
 <style>
+.indGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.hb{display:grid;grid-template-columns:minmax(0,38%) 1fr 32px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.hb .tr{height:14px;background:var(--soft);border-radius:4px}.hb .tr i{display:block;height:100%;background:var(--or);border-radius:0 4px 4px 0;min-width:2px}
+.hb b{font-variant-numeric:tabular-nums;text-align:right}.hb>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cols{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--ln);padding-top:6px}
+.cols i{flex:1;background:var(--or);border-radius:4px 4px 0 0;min-height:1px;cursor:default}.cols i:hover{background:var(--or2)}
+.colsx{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;border-bottom:2px solid var(--ln)}
 .tabs button{min-height:44px;padding:0 16px;border:0;background:none;color:var(--mut);font-weight:700;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
 .tabs button.on{color:var(--or);border-color:var(--or)}
@@ -180,10 +191,12 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:700}.stack td:empty{display:none}}
 </style>
 <section id="adm" class="hide">
-  <div class="tabs" id="tabs"><button data-t="painel" class="on">Painel</button><button data-t="tablets">Tablets</button><button data-t="usos">Histórico de uso</button><button data-t="fotos">Fotos</button><button data-t="gestores">Gestores</button><button data-t="inv">Inventário</button><button data-t="qr">QR code</button></div>
+  <div class="tabs" id="tabs"><button data-t="painel" class="on">Painel</button><button data-t="ind">Indicadores</button><button data-t="tablets">Tablets</button><button data-t="usos">Histórico de uso</button><button data-t="fotos">Fotos</button><button data-t="inv">Inventário</button><button data-t="colab">Colaboradores</button><button data-t="gestores">Gestores</button><button data-t="qr">QR code</button></div>
   <div data-v="painel">
+    <div id="alerta" class="hide" role="alert" style="border:2px solid var(--bad);background:light-dark(#fde6e6,#3a1717);border-radius:16px;padding:14px 18px;margin-bottom:18px"></div>
     <div class="kpis" id="kpis"></div><div class="bar" id="bar"></div>
-    <h3>Em uso agora</h3><table class="stack"><thead><tr><th>Tablet</th><th>Colaborador</th><th>Matrícula</th><th>Retirada</th><th>Tempo</th></tr></thead><tbody id="tAtivos"></tbody></table>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h3 style="margin:0">Em uso agora</h3>
+      <form id="cfgHorasF" style="display:flex;gap:8px;align-items:center;font-size:14px" class="mut"><label for="cfgHoras" style="margin:0;font-weight:600">Alertar após</label><input id="cfgHoras" type="number" min="1" max="72" step="1" style="width:80px;min-height:36px;padding:4px 8px"> horas <button class="btn sm sec">Salvar</button></form></div><table class="stack"><thead><tr><th>Tablet</th><th>Colaborador</th><th>Matrícula</th><th>Retirada</th><th>Tempo</th></tr></thead><tbody id="tAtivos"></tbody></table>
     <h3 style="margin-top:26px">Indisponíveis e inconsistências</h3><table class="stack"><thead><tr><th>Tablet</th><th>Status</th><th>Motivo</th><th></th></tr></thead><tbody id="tIndisp"></tbody></table>
   </div>
   <div data-v="tablets" class="hide">
@@ -195,7 +208,8 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
       <button type="button" class="on" data-history-kind="colaboradores" aria-pressed="true">Colaboradores Movida</button>
       <button type="button" data-history-kind="freelancers" aria-pressed="false">Freelancers RPA</button>
     </div>
-    <div class="tools"><input id="uBusca" placeholder="Buscar nome, matrícula ou tablet"><input id="uData" type="date"><button class="btn sec" id="uCsv">Copiar CSV</button></div>
+    <div class="tools"><input id="uBusca" placeholder="Buscar nome, matrícula ou tablet"><input id="uData" type="date"><button class="btn sec" id="uCsv">Baixar Excel</button></div>
+    <p class="mut" id="uJanela"></p>
     <table class="stack"><thead><tr><th>Tablet</th><th>Colaborador</th><th>Matrícula</th><th>Retirada</th><th>Devolução</th><th class="n">Duração</th><th>Chip</th><th>Estado</th><th class="n">Fotos</th><th></th></tr></thead><tbody id="tUsos"></tbody></table>
   </div>
   <div data-v="fotos" class="hide">
@@ -206,6 +220,38 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
     <div class="tools"><input id="fBusca" placeholder="Filtrar por nome ou matrícula"></div>
     <p class="mut">Fotos separadas por tipo de usuário, nomeadas como <b>primeironome_matrícula_tablet_data</b> e agrupadas por pessoa. <b>Elas são excluídas automaticamente 25h após a devolução</b>, exceto as <b>permanentes</b>: devoluções com avaria ficam fixadas sozinhas, e as demais podem ser fixadas em Histórico de uso › Editar.</p>
     <div class="gal" id="gal"></div>
+  </div>
+  <div data-v="ind" class="hide">
+    <div class="tools"><select id="indPer" aria-label="Período"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select><button class="btn sec" id="indXlsx">Baixar Excel</button></div>
+    <div class="kpis" id="indKpis"></div>
+    <div class="indGrid">
+      <div class="card"><h3>Retiradas por dia</h3><div id="indDia"></div></div>
+      <div class="card"><h3>Tablets mais usados</h3><div id="indTab"></div></div>
+      <div class="card"><h3>Avarias na devolução por colaborador</h3><div id="indAvar"></div></div>
+      <div class="card"><h3>Devoluções fora do prazo</h3><div id="indAtr"></div></div>
+    </div>
+  </div>
+  <div data-v="colab" class="hide">
+    <div id="cfgSetup" class="card hide" style="margin-bottom:20px"><h3>Falta um passo no Supabase</h3><p class="mut">Abra o Supabase › SQL Editor, cole o comando abaixo e clique em Run. Depois recarregue esta página.</p>
+<pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:13px">create table if not exists public.colaboradores (id text primary key, data jsonb not null default '{}'::jsonb);
+create table if not exists public.config (id text primary key, data jsonb not null default '{}'::jsonb);
+alter table public.colaboradores enable row level security;
+alter table public.config enable row level security;
+create policy "colaboradores acesso app" on public.colaboradores for all to anon, authenticated using (true) with check (true);
+create policy "config acesso app" on public.config for all to anon, authenticated using (true) with check (true);
+grant select, insert, update, delete on public.colaboradores, public.config to anon, authenticated;
+notify pgrst, 'reload schema';</pre><p class="err" id="cfgSetupErr"></p></div>
+    <div class="card" style="margin-bottom:20px"><h3>Regra de retirada</h3>
+      <label class="termo" for="cfgExigir" style="margin-top:0"><input type="checkbox" id="cfgExigir"><span>Exigir matrícula cadastrada para retirar tablet (colaboradores Movida)</span></label>
+      <p class="mut">Ligado: só matrículas desta lista conseguem retirar. Em qualquer caso, quando a matrícula está cadastrada o nome é preenchido sozinho. Freelancers RPA continuam pelo CPF.</p><p class="err" id="cfgMsg"></p></div>
+    <form class="tools" id="cForm"><input id="cMat" placeholder="Matrícula" required inputmode="numeric"><input id="cNome" placeholder="Nome completo" required><button class="btn">Adicionar colaborador</button></form>
+    <details class="card" style="margin-bottom:20px"><summary style="font-weight:800;cursor:pointer;min-height:28px">Importar lista do Excel</summary>
+      <p class="mut">No Excel, selecione as duas colunas <b>Matrícula</b> e <b>Nome</b>, copie (Ctrl+C) e cole aqui (Ctrl+V). Uma pessoa por linha. Matrículas já cadastradas são atualizadas.</p>
+      <textarea id="cImp" rows="6" placeholder="30103916&#9;Maria Silva"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" id="cImpBtn" type="button">Importar</button></div><p class="mut" id="cImpMsg"></p></details>
+    <div class="tools"><input id="cBusca" placeholder="Buscar nome ou matrícula"></div>
+    <p class="mut" id="cTotal"></p>
+    <table class="stack"><thead><tr><th>Matrícula</th><th>Nome</th><th class="n">Retiradas (período carregado)</th><th></th></tr></thead><tbody id="tColab"></tbody></table>
   </div>
   <div data-v="gestores" class="hide">
     <form class="tools" id="gForm"><input id="gNome" placeholder="Nome completo" required><input id="gMat" placeholder="Matrícula" required><button class="btn">Adicionar gestor</button></form>
@@ -223,7 +269,7 @@ notify pgrst, 'reload schema';</pre><p class="err" id="invSetupErr"></p></div>
     <div id="invAtivo" class="hide" style="margin-bottom:20px">
       <h3 id="invTit">Inventário em andamento</h3>
       <div class="kpis" id="invKpis"></div><div class="bar" id="invBar"></div>
-      <div class="tools"><button class="btn sec" id="invCsvAtual">Copiar CSV</button><button class="btn" id="invFim">Encerrar inventário</button><button class="btn dan" id="invCancel">Cancelar inventário</button></div>
+      <div class="tools"><button class="btn sec" id="invCsvAtual">Baixar Excel</button><button class="btn" id="invFim">Encerrar inventário</button><button class="btn dan" id="invCancel">Cancelar inventário</button></div>
       <table class="stack"><thead><tr><th>Tablet</th><th>Resultado</th><th>Itens com avaria</th><th>Chip</th><th>Observação</th><th class="n">Fotos</th><th>Validado em</th></tr></thead><tbody id="invRows"></tbody></table>
     </div>
     <h3>Inventários encerrados</h3>
@@ -242,6 +288,7 @@ notify pgrst, 'reload schema';</pre><p class="err" id="invSetupErr"></p></div>
 
 <script>window.onerror=(m)=>{const e=document.getElementById('loadMsg');if(e&&!document.getElementById('loading').classList.contains('hide'))e.textContent='Erro no código: '+m+' — verifique se a URL e a chave foram coladas entre as aspas simples.'}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -256,7 +303,8 @@ try{if(!window.supabase)ERRO_INI='A biblioteca do Supabase não carregou (verifi
  else if(SUPABASE_KEY.includes('COLE_AQUI')||SUPABASE_KEY.trim().length<20)ERRO_INI='A chave do Supabase não foi colada no código.';
  else sb=supabase.createClient(SUPABASE_URL.trim().replace(/\/$/,''),SUPABASE_KEY.trim());}catch(x){ERRO_INI='Erro ao iniciar o Supabase: '+x.message}
 const chk_=r=>{if(r.error)throw new Error(r.error.message);return r};
-const subs={};const refresh=async n=>{let r;try{r=await sb.from(n).select('id,data')}catch(x){r={error:x}}if(r.error){(subs[n]||[]).forEach(s=>s.er&&s.er(r.error));return}const snap={docs:r.data.map(x=>({id:x.id,data:()=>x.data}))};(subs[n]||[]).forEach(s=>s.cb(snap))};
+let JANELA=90;
+const subs={};const refresh=async n=>{let r;try{if(n==='usos'&&JANELA){r=await sb.from(n).select('id,data').or(`data->>status.eq.ativo,data->>inicio.gte.${Date.now()-JANELA*864e5}`);if(r.error)r=await sb.from(n).select('id,data')}else r=await sb.from(n).select('id,data')}catch(x){r={error:x}}if(r.error){(subs[n]||[]).forEach(s=>s.er&&s.er(r.error));return}const snap={docs:r.data.map(x=>({id:x.id,data:()=>x.data}))};(subs[n]||[]).forEach(s=>s.cb(snap))};
 const SB={collection:n=>({doc:id=>({
   set:async o=>{chk_(await sb.from(n).upsert({id,data:o}));refresh(n)},
   update:async o=>{const r=chk_(await sb.from(n).select('data').eq('id',id).single());chk_(await sb.from(n).update({data:{...r.data.data,...o}}).eq('id',id));refresh(n)},
@@ -300,6 +348,8 @@ const cpfValido=s=>{const n=cpfNormalizado(s);if(n.length!==11||/^(\d)\1{10}$/.t
  db.collection('tablets').onSnapshot(s=>{tablets=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'pt',{numeric:true}));render();if(!tablets._r){tablets._r=1}ready.t||(ready.t=1,ready())},e=>falha(e));
  db.collection('usos').onSnapshot(s=>{usos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.inicio-a.inicio);render();ready.u||(ready.u=1,ready())},falha);
  db.collection('gestores').onSnapshot(s=>{gestores=s.docs.map(d=>({id:d.id,...d.data()}));render();ready.g||(ready.g=1,ready())},falha);
+ db.collection('colaboradores').onSnapshot(s=>{colabs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));cfgErro='';render()},e=>{cfgErro=(e&&e.message)||String(e);render()});
+ db.collection('config').onSnapshot(s=>{const g=s.docs.find(d=>d.id==='geral');cfg={...CFG0,...(g?g.data():{})};cfgErro='';render()},e=>{cfgErro=(e&&e.message)||String(e);render()});
  db.collection('inventarios').onSnapshot(s=>{invs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.inicio-a.inicio);invErro='';render();renderInvPub()},e=>{invErro=(e&&e.message)||String(e);render()});
 })();
 
@@ -308,7 +358,10 @@ const iniciarRetirada=()=>{const disp=tablets.filter(t=>t.status==='disponivel')
  $('#rTab').innerHTML=disp.length?'<option value="">Selecione…</option>'+disp.map(t=>`<option value="${esc(t.id)}">${esc(t.codigo)}${t.modelo?' · '+esc(t.modelo):''}</option>`).join(''):'<option value="">Nenhum tablet disponível no momento</option>';
  chk($('#rChk'));$$('#rChip button').forEach(b=>b.classList.remove('on'));fotosRet=[];$('#rThumbs').innerHTML='';err('#rErr');$('#fRet').reset();
  $('#rMatLabel').textContent=freelancer?'CPF':'Matrícula';$('#rMat').placeholder=freelancer?'Somente números':'';
- $('#rMat').inputMode='numeric';pv('fRet')};
+ $('#rMat').inputMode='numeric';$('#rNome').readOnly=false;$('#rMatHint').textContent='';$('#rTermoTxt').textContent=TERMO;pv('fRet')};
+$('#rMat').oninput=()=>{if(freelancer)return;const m=normMat($('#rMat').value),c=m&&colabs.find(x=>sameMat(x.matricula,m)),h=$('#rMatHint');
+ if(c){$('#rNome').value=c.nome;$('#rNome').readOnly=true;h.style.color='var(--ok)';h.textContent='✓ '+c.nome}
+ else{if($('#rNome').readOnly){$('#rNome').value='';$('#rNome').readOnly=false}h.style.color=cfg.exigirCadastro?'var(--bad)':'';h.textContent=m.length>=3?(cfg.exigirCadastro?'Matrícula não cadastrada. Procure a gerência.':colabs.length?'Matrícula não encontrada no cadastro — digite seu nome.':''):''}};
 $('#goRet').onclick=()=>{fluxo='ret';pv('pIdentidade')};
 $('#goDev').onclick=()=>{fluxo='dev';pv('pIdentidade')};
 $('#freelancerSim').onclick=()=>{freelancer=true;if(fluxo==='ret')iniciarRetirada();else iniciarDevolucao()};
@@ -317,8 +370,10 @@ $('#rFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await
 $('#fRet').onsubmit=async e=>{e.preventDefault();const tab=tablets.find(t=>t.id===$('#rTab').value),c=readChk($('#rChk')),mat=$('#rMat').value.trim(),identificador=freelancer?cpfNormalizado(mat):normMat(mat);
  if(freelancer&&!cpfValido(mat))return err('#rErr','Informe um CPF válido.');
  if(!freelancer&&!identificador)return err('#rErr','Informe uma matrícula válida.');
+ const colabR=!freelancer&&colabs.find(x=>sameMat(x.matricula,identificador));if(!freelancer&&cfg.exigirCadastro&&!colabR)return err('#rErr','Matrícula não cadastrada. Procure a gerência para liberar seu acesso.');
+ if(colabR)$('#rNome').value=colabR.nome;if(!$('#rNome').value.trim())return err('#rErr','Informe seu nome e sobrenome.');
  if(!tab)return err('#rErr','Selecione um tablet disponível.');if(c.includes(null))return err('#rErr','Marque todos os itens do checklist.');
- const chip=$('#rChip .on')?.dataset.v;if(!chip)return err('#rErr','Informe se o tablet está com chip.');if(!fotosRet.length)return err('#rErr','Anexe a foto da tela ligada.');
+ const chip=$('#rChip .on')?.dataset.v;if(!chip)return err('#rErr','Informe se o tablet está com chip.');if(!fotosRet.length)return err('#rErr','Anexe a foto da tela ligada.');if(!$('#rTermo').checked)return err('#rErr','Marque a declaração de responsabilidade para concluir.');
  if((freelancer||!MULTI.includes(identificador))&&usos.some(u=>freelancer?usoAtivoCpf(u,identificador):u.status==='ativo'&&sameMat(u.matricula,identificador)))return err('#rErr',freelancer?'Este CPF já tem um tablet em uso. Faça a devolução primeiro.':'Esta matrícula já tem um tablet em uso. Faça a devolução primeiro.');
  if(tab.status!=='disponivel')return err('#rErr','Este tablet acabou de ser retirado. Escolha outro.');
  $('#rBtn').disabled=true;try{const id='u'+Date.now()+Math.random().toString(36).slice(2,6);
@@ -326,7 +381,7 @@ $('#fRet').onsubmit=async e=>{e.preventDefault();const tab=tablets.find(t=>t.id=
   const pn=cap($('#rNome').value).split(' ')[0].normalize('NFD').replace(/[^\w]/g,'').toLowerCase(),listaRet=[];
   for(let i=0;i<fotosRet.length;i++){err('#rErr',`Enviando foto ${i+1} de ${fotosRet.length}…`);const nome=`${pn}_${identificador}_tab${String(tab.codigo).replace(/[^\w]/g,'')}_${stamp}_chip${i+1}.jpg`;
    const r=await ASSETS.upload(new File([fotosRet[i]],nome,{type:'image/jpeg'}));listaRet.push({id:r.id,nome})}err('#rErr');
-  await db.collection('usos').doc(id).set({tabletId:tab.id,tabletCodigo:tab.codigo,nome:cap($('#rNome').value),sobrenome:'',matricula:identificador,tipoUsuario:freelancer?'freelancer-rpa':'colaborador',inicio:Date.now(),fim:null,status:'ativo',chkRet:c,chip,fotosRet:listaRet,obsRet:$('#rObs').value.trim(),chkDev:null,fotos:[],obsDev:''});
+  await db.collection('usos').doc(id).set({tabletId:tab.id,tabletCodigo:tab.codigo,nome:cap($('#rNome').value),sobrenome:'',matricula:identificador,tipoUsuario:freelancer?'freelancer-rpa':'colaborador',inicio:Date.now(),fim:null,status:'ativo',chkRet:c,chip,fotosRet:listaRet,obsRet:$('#rObs').value.trim(),chkDev:null,fotos:[],obsDev:'',termoAceito:true,termoEm:Date.now(),termoTexto:TERMO});
   try{await db.collection('tablets').doc(tab.id).update({status:'em_uso',usoAtual:id})}
   catch(x){try{await db.collection('usos').doc(id).delete();await Promise.all(listaRet.map(f=>ASSETS.delete(f.id)))}catch(limpeza){throw new Error('A retirada falhou e não foi possível limpar todos os registros/fotos. Peça à gerência para conferir este tablet. '+limpeza.message)}throw x}
   $('#doneT').textContent='Retirada registrada';$('#doneM').textContent=`Tablet ${tab.codigo} com ${cap($('#rNome').value)}. O tempo de uso começou a contar agora.`;pv('pDone')}
@@ -380,8 +435,11 @@ function render(){if(!gestor)return;
  const c=k=>tablets.filter(t=>t.status===k).length,tot=tablets.length||1;
  $('#kpis').innerHTML=`<div class="kpi o"><b>${tablets.length}</b>Tablets cadastrados</div><div class="kpi"><b style="color:var(--ok)">${c('disponivel')}</b>Disponíveis</div><div class="kpi"><b style="color:var(--or)">${c('em_uso')}</b>Em uso</div><div class="kpi"><b style="color:var(--bad)">${c('indisponivel')+c('manutencao')}</b>Indisponíveis / manutenção</div>`;
  $('#bar').innerHTML=[['disponivel','var(--ok)'],['em_uso','var(--or)'],['manutencao','var(--warn)'],['indisponivel','var(--bad)']].map(([k,col])=>`<i style="width:${c(k)/tot*100}%;background:${col}" title="${ST[k]}"></i>`).join('');
- const at=usos.filter(u=>u.status==='ativo');
- $('#tAtivos').innerHTML=at.length?at.map(u=>`<tr><td>${esc(u.tabletCodigo)}</td><td>${esc(u.nome+' '+u.sobrenome)}</td><td>${esc(u.matricula)}</td><td>${fmtH(u.inicio)}</td><td class="n" data-ini="${u.inicio}">${fmtD(Date.now()-u.inicio)}</td></tr>`).join(''):'<tr><td colspan="5" class="mut">Nenhum tablet em uso.</td></tr>';
+ const at=usos.filter(u=>u.status==='ativo').sort((a,b)=>a.inicio-b.inicio),atr=at.filter(atrasado);
+ $('#kpis').insertAdjacentHTML('beforeend',`<div class="kpi"${atr.length?' style="border:2px solid var(--bad)"':''}><b style="color:${atr.length?'var(--bad)':'var(--mut)'}">${atr.length}</b>Atrasados (+${limiteH()}h)</div>`);
+ $('#alerta').classList.toggle('hide',!atr.length);$('#alerta').innerHTML=atr.length?`<b style="color:var(--bad);font-size:17px">⚠ ${atr.length} tablet(s) há mais de ${limiteH()}h sem devolução</b><div style="margin-top:6px;font-size:14px">${atr.map(u=>`Tablet <b>${esc(u.tabletCodigo)}</b> · ${esc(u.nome)} (${esc(u.matricula)}) · retirado ${fmtH(u.inicio)}`).join('<br>')}</div>`:'';
+ if(document.activeElement!==$('#cfgHoras'))$('#cfgHoras').value=limiteH();
+ $('#tAtivos').innerHTML=at.length?at.map(u=>`<tr${atrasado(u)?' style="background:light-dark(#fde6e6,#3a1717)"':''}><td>${esc(u.tabletCodigo)}</td><td>${esc(u.nome+' '+u.sobrenome)}</td><td>${esc(u.matricula)}</td><td>${fmtH(u.inicio)}</td><td class="n"><span data-ini="${u.inicio}">${fmtD(Date.now()-u.inicio)}</span>${atrasado(u)?' <span class="pill p-indisponivel">Atrasado</span>':''}</td></tr>`).join(''):'<tr><td colspan="5" class="mut">Nenhum tablet em uso.</td></tr>';
  const ind=tablets.filter(t=>t.status==='indisponivel'||t.status==='manutencao'||semUsoAtivo(t));
  $('#tIndisp').innerHTML=ind.length?ind.map(t=>`<tr><td>${esc(t.codigo)}</td><td>${semUsoAtivo(t)?'<span class="pill p-indisponivel">Sem retirada ativa</span>':pill(t.status)}</td><td>${esc(semUsoAtivo(t)?'Status em uso sem registro ativo. Confirme antes de liberar.':t.obs||'—')}</td><td class="act"><button class="btn sm" data-lib="${esc(t.id)}">Liberar</button></td></tr>`).join(''):'<tr><td colspan="4" class="mut">Todos os tablets estão operando.</td></tr>';
  const q=$('#tBusca').value.toLowerCase();
@@ -392,9 +450,67 @@ function render(){if(!gestor)return;
  $$('#photoSwitch button').forEach(b=>{const selected=b.dataset.photoKind===photoKind;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected))});
  const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>(photoKind==='freelancers'?u.tipoUsuario==='freelancer-rpa':u.tipoUsuario!=='freelancer-rpa')&&[...(u.fotosRet||[]),...(u.fotos||[])].length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>({...f,exp:(u.fim||Date.now())+TTL,perm:!!u.fotosPermanentes})))});
  $('#gal').innerHTML=Object.keys(grp).sort().map(k=>{const fotosGrupo=grp[k],i=Math.min(photoIndices[k]||0,fotosGrupo.length-1),f=fotosGrupo[i],url=pub(f.id);photoIndices[k]=i;return `<div><div class="who">${esc(k)} <span class="mut">(${fotosGrupo.length} fotos)</span></div><div class="ph"><button type="button" class="btn sec photo-nav" data-photo-prev="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Foto anterior"${i===0?' disabled':''}>‹</button><a class="photo-link" href="${esc(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(url)}" alt="Foto ${i+1} de ${fotosGrupo.length}"><span>${esc(f.nome)} · ${i+1} de ${fotosGrupo.length}</span><br>${f.perm?'<b style="color:var(--ok)">📌 permanente</b>':`<b style="color:var(--bad)">expira em ${Math.max(0,Math.ceil((f.exp-Date.now())/36e5))}h</b>`}</a><button type="button" class="btn sec photo-nav" data-photo-next="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Próxima foto"${i===fotosGrupo.length-1?' disabled':''}>›</button></div></div>`}).join('')||'<p class="mut">Nenhuma foto disponível.</p>';
- renderInvAdm();
+ renderInvAdm();renderColab();renderInd();renderJanela();
  $('#tGest').innerHTML=gestores.map(g=>`<tr><td>${esc(g.nome)}</td><td>${esc(g.matricula)}</td><td class="act">${gestores.length>1?`<button class="btn sm dan" data-xg="${esc(g.id)}">Remover</button>`:''}</td></tr>`).join('');
 }
+
+// ---------- configurações, colaboradores, indicadores, excel ----------
+const CFG0={limiteHoras:8,exigirCadastro:false};
+let colabs=[],cfg={...CFG0},cfgErro='';
+const TERMO='Declaro que recebi o tablet nas condições registradas acima e me responsabilizo pela guarda e pela devolução dele em bom estado ao fim do uso.';
+const limiteH=()=>Math.max(1,Number(cfg.limiteHoras)||8);
+const atrasado=u=>u.status==='ativo'&&Date.now()-u.inicio>limiteH()*36e5;
+const salvarCfg=async o=>{cfg={...cfg,...o};await db.collection('config').doc('geral').set(cfg)};
+$('#cfgHorasF').onsubmit=async e=>{e.preventDefault();const h=Math.round(Number($('#cfgHoras').value));if(!(h>=1&&h<=72))return;try{await salvarCfg({limiteHoras:h});$('#cfgHoras').blur()}catch(x){alert('Não foi possível salvar: '+x.message)}};
+$('#cfgExigir').onchange=async e=>{err('#cfgMsg');if(e.target.checked&&!colabs.length){e.target.checked=false;return err('#cfgMsg','Cadastre ou importe os colaboradores antes de ligar esta regra.')}try{await salvarCfg({exigirCadastro:e.target.checked})}catch(x){e.target.checked=!e.target.checked;err('#cfgMsg','Erro: '+x.message)}};
+function renderColab(){$('#cfgSetup').classList.toggle('hide',!cfgErro);$('#cfgSetupErr').textContent=cfgErro?'Mensagem do Supabase: '+cfgErro:'';
+ $('#cfgExigir').checked=!!cfg.exigirCadastro;const q=$('#cBusca').value.trim().toLowerCase(),lst=colabs.filter(c=>(c.nome+' '+c.matricula).toLowerCase().includes(q));
+ $('#cTotal').textContent=`${colabs.length} colaborador(es) cadastrado(s)${q?` · ${lst.length} na busca`:''}.`;
+ $('#tColab').innerHTML=lst.slice(0,300).map(c=>`<tr><td>${esc(c.matricula)}</td><td>${esc(c.nome)}</td><td class="n">${usos.filter(u=>sameMat(u.matricula,c.matricula)).length}</td><td class="act"><button class="btn sm sec" data-ec="${esc(c.id)}">Editar</button> <button class="btn sm dan" data-xc="${esc(c.id)}">Remover</button></td></tr>`).join('')+(lst.length>300?'<tr><td colspan="4" class="mut">Mostrando 300 — use a busca para encontrar os demais.</td></tr>':'')||'<tr><td colspan="4" class="mut">Nenhum colaborador cadastrado.</td></tr>'}
+$('#cBusca').oninput=()=>renderColab();
+const cid=m=>'c'+normMat(m).replace(/\W/g,'');
+$('#cForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#cMat').value),n=cap($('#cNome').value);if(!m||!n)return;try{await db.collection('colaboradores').doc(cid(m)).set({matricula:m,nome:n});e.target.reset();$('#cMat').focus()}catch(x){alert('Erro: '+x.message)}};
+$('#cImpBtn').onclick=async()=>{const linhas=$('#cImp').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),ok=[],ruins=[];
+ for(const l of linhas){const p=l.split(/\t|;|,/).map(x=>x.trim()).filter(Boolean);let m=p.find(x=>/^[\d.\-\s]+$/.test(x)),n=p.find(x=>x!==m&&/[a-zà-ú]/i.test(x));if(m&&n&&normMat(m))ok.push({id:cid(m),data:{matricula:normMat(m),nome:cap(n)}});else ruins.push(l)}
+ if(!ok.length)return $('#cImpMsg').textContent='Nenhuma linha válida. Cada linha precisa ter matrícula e nome.';
+ const uniq=[...new Map(ok.map(o=>[o.id,o])).values()];$('#cImpBtn').disabled=true;
+ try{for(let i=0;i<uniq.length;i+=500){$('#cImpMsg').textContent=`Importando ${Math.min(i+500,uniq.length)} de ${uniq.length}…`;chk_(await sb.from('colaboradores').upsert(uniq.slice(i,i+500)))}
+  refresh('colaboradores');$('#cImp').value='';$('#cImpMsg').textContent=`✓ ${uniq.length} colaborador(es) importado(s).`+(ruins.length?` ${ruins.length} linha(s) ignorada(s): ${ruins.slice(0,3).join(' | ')}${ruins.length>3?'…':''}`:'')}
+ catch(x){$('#cImpMsg').textContent='Erro: '+x.message}$('#cImpBtn').disabled=false};
+function editColab(c){$('#dlgOk').textContent='Salvar';dlg('Editar colaborador',`<label for="zM">Matrícula</label><input id="zM" value="${esc(c.matricula)}" disabled><label for="zN">Nome</label><input id="zN" required value="${esc(c.nome)}">`,async()=>{await db.collection('colaboradores').doc(c.id).update({nome:cap($('#zN').value)})})}
+
+// janela de dados
+function renderJanela(){$('#uJanela').innerHTML=JANELA?`Mostrando os últimos ${JANELA} dias (mais os tablets em uso). <button type="button" class="btn sm sec" id="uTudo">Carregar histórico completo</button>`:'Mostrando o histórico completo.'}
+document.addEventListener('click',e=>{if(e.target.id==='uTudo'){JANELA=null;e.target.disabled=true;e.target.textContent='Carregando…';refresh('usos')}});
+
+// excel
+const hoje=()=>new Date().toLocaleDateString('sv').replace(/-/g,'');
+function baixarExcel(nome,abas){try{if(window.XLSX){const wb=XLSX.utils.book_new();Object.entries(abas).forEach(([n,l])=>{const ws=XLSX.utils.aoa_to_sheet(l);ws['!cols']=l[0].map((_,i)=>({wch:Math.min(50,Math.max(10,...l.map(r=>String(r[i]??'').length+2)))}));XLSX.utils.book_append_sheet(wb,ws,n.slice(0,31))});XLSX.writeFile(wb,nome+'.xlsx');return}}catch(x){}
+ const [n1,l]=Object.entries(abas)[0],csv='\ufeff'+l.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+// indicadores
+const fmtHm=ms=>{const m=Math.round(ms/6e4);return `${m/60|0}h${String(m%60).padStart(2,'0')}`};
+function dadosInd(){const dias=Number($('#indPer').value)||30,desde=Date.now()-dias*864e5,L=usos.filter(u=>u.inicio>=desde),conc=L.filter(u=>u.fim),
+ avar=conc.filter(u=>(u.chkDev||[]).includes('nok')),fora=conc.filter(u=>u.fim-u.inicio>limiteH()*36e5),porTab={},porAvar={},porDia={};
+ L.forEach(u=>{porTab[u.tabletCodigo]=(porTab[u.tabletCodigo]||0)+1;const d=new Date(u.inicio).toLocaleDateString('sv');porDia[d]=(porDia[d]||0)+1});
+ avar.forEach(u=>{const k=u.nome+' · '+u.matricula;porAvar[k]=(porAvar[k]||0)+1});
+ const serie=[];for(let i=dias-1;i>=0;i--){const d=new Date(Date.now()-i*864e5).toLocaleDateString('sv');serie.push([d,porDia[d]||0])}
+ return{dias,L,conc,avar,fora,semChip:L.filter(u=>u.chip==='nao').length,media:conc.length?conc.reduce((s,u)=>s+(u.fim-u.inicio),0)/conc.length:0,
+  porTab:Object.entries(porTab).sort((a,b)=>b[1]-a[1]),porAvar:Object.entries(porAvar).sort((a,b)=>b[1]-a[1]),serie}}
+const hbars=(arr,un)=>{if(!arr.length)return'<p class="mut">Sem registros no período.</p>';const mx=Math.max(...arr.map(x=>x[1]));return arr.slice(0,8).map(([k,v])=>`<div class="hb" title="${esc(k)}: ${v} ${un}"><span>${esc(k)}</span><span class="tr"><i style="width:${v/mx*100}%"></i></span><b>${v}</b></div>`).join('')};
+function renderInd(){if(aba!=='ind')return;const D=dadosInd(),pct=D.conc.length?Math.round(D.avar.length/D.conc.length*100):0;
+ $('#indKpis').innerHTML=`<div class="kpi o"><b>${D.L.length}</b>Retiradas</div><div class="kpi"><b>${D.conc.length?fmtHm(D.media):'—'}</b>Tempo médio de uso</div><div class="kpi"><b style="color:${pct?'var(--bad)':'var(--ok)'}">${pct}%</b>Devoluções com avaria (${D.avar.length})</div><div class="kpi"><b style="color:${D.fora.length?'var(--bad)':'var(--ok)'}">${D.fora.length}</b>Devoluções após ${limiteH()}h</div><div class="kpi"><b>${D.semChip}</b>Retiradas sem chip</div>`;
+ const mx=Math.max(1,...D.serie.map(x=>x[1])),br=d=>d.slice(8,10)+'/'+d.slice(5,7);
+ $('#indDia').innerHTML=`<div class="cols" role="img" aria-label="Retiradas por dia">${D.serie.map(([d,v])=>`<i style="height:${v/mx*100}%" title="${br(d)}: ${v} retirada(s)"></i>`).join('')}</div><div class="colsx"><span>${br(D.serie[0][0])}</span><span>pico: ${mx} por dia</span><span>${br(D.serie.at(-1)[0])}</span></div>`;
+ $('#indTab').innerHTML=hbars(D.porTab.map(([k,v])=>['Tablet '+k,v]),'retirada(s)');
+ $('#indAvar').innerHTML=hbars(D.porAvar,'avaria(s)');
+ $('#indAtr').innerHTML=D.fora.length?`<table><thead><tr><th>Tablet</th><th>Colaborador</th><th class="n">Duração</th></tr></thead><tbody>${D.fora.sort((a,b)=>(b.fim-b.inicio)-(a.fim-a.inicio)).slice(0,8).map(u=>`<tr><td>${esc(u.tabletCodigo)}</td><td>${esc(u.nome)}</td><td class="n">${fmtHm(u.fim-u.inicio)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nenhuma devolução fora do prazo no período. 👏</p>'}
+$('#indPer').onchange=()=>renderInd();
+$('#indXlsx').onclick=()=>{const D=dadosInd(),pct=D.conc.length?Math.round(D.avar.length/D.conc.length*100):0;
+ baixarExcel(`indicadores_tablets_${D.dias}dias_${hoje()}`,{Resumo:[['Indicador','Valor'],['Período (dias)',D.dias],['Retiradas',D.L.length],['Devoluções concluídas',D.conc.length],['Tempo médio de uso',D.conc.length?fmtHm(D.media):''],['Devoluções com avaria',D.avar.length],['% com avaria',pct+'%'],[`Devoluções após ${limiteH()}h`,D.fora.length],['Retiradas sem chip',D.semChip]],
+  'Retiradas por dia':[['Data','Retiradas']].concat(D.serie.map(([d,v])=>[d.split('-').reverse().join('/'),v])),
+  'Por tablet':[['Tablet','Retiradas']].concat(D.porTab),'Avarias por colaborador':[['Colaborador','Avarias']].concat(D.porAvar),
+  'Fora do prazo':[['Tablet','Colaborador','Matricula','Retirada','Devolucao','Duracao']].concat(D.fora.map(u=>[u.tabletCodigo,u.nome,u.matricula,fmtH(u.inicio),fmtH(u.fim),fmtHm(u.fim-u.inicio)]))})};
 
 // ---------- inventário ----------
 let invs=[],invErro='',invMat='',fotosInv=[],invTab=null,invFiltro='todos',invVisiveis=[];
@@ -461,12 +577,12 @@ function renderInvAdm(){
   $('#invKpis').innerHTML=`<div class="kpi o"><b>${tot-c.pendente}/${tot}</b>Validados</div><div class="kpi"><b style="color:var(--ok)">${c.ok}</b>OK</div><div class="kpi"><b style="color:var(--warn)">${c.avaria}</b>Com avaria</div><div class="kpi"><b style="color:var(--bad)">${c.nao_localizado}</b>Não localizados</div><div class="kpi"><b>${c.pendente}</b>Pendentes</div>`;
   $('#invBar').innerHTML=[['ok','var(--ok)'],['avaria','var(--warn)'],['nao_localizado','var(--bad)']].map(([k,col])=>`<i style="width:${tot?c[k]/tot*100:0}%;background:${col}"></i>`).join('');
   $('#invRows').innerHTML=invRowsHtml(a)}
- $('#invHist').innerHTML=invs.filter(i=>i.status==='concluido').map(i=>{const c=invCont(i);return `<tr><td>${fmtH(i.inicio)}</td><td>${fmtH(i.fim)}</td><td>${esc(i.responsavel)}</td><td class="n">${invTabs(i).length}</td><td class="n">${c.ok}</td><td class="n">${c.avaria}</td><td class="n">${c.nao_localizado}</td><td class="n">${c.pendente}</td><td class="act"><button class="btn sm sec" data-invver="${esc(i.id)}">Ver</button> <button class="btn sm sec" data-invcsv="${esc(i.id)}">CSV</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum inventário encerrado ainda.</td></tr>'}
+ $('#invHist').innerHTML=invs.filter(i=>i.status==='concluido').map(i=>{const c=invCont(i);return `<tr><td>${fmtH(i.inicio)}</td><td>${fmtH(i.fim)}</td><td>${esc(i.responsavel)}</td><td class="n">${invTabs(i).length}</td><td class="n">${c.ok}</td><td class="n">${c.avaria}</td><td class="n">${c.nao_localizado}</td><td class="n">${c.pendente}</td><td class="act"><button class="btn sm sec" data-invver="${esc(i.id)}">Ver</button> <button class="btn sm sec" data-invcsv="${esc(i.id)}">Excel</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum inventário encerrado ainda.</td></tr>'}
 $('#invForm').onsubmit=async e=>{e.preventDefault();err('#invFormErr');if(invAberto())return err('#invFormErr','Já existe um inventário em andamento.');
  const m=normMat($('#invMat').value);if(!m)return err('#invFormErr','Informe a matrícula.');
  try{await db.collection('inventarios').doc('i'+Date.now()).set({responsavel:cap($('#invNome').value),matResp:m,inicio:Date.now(),fim:null,status:'aberto',criadoPor:gestor.nome,itens:{}});e.target.reset()}catch(x){err('#invFormErr','Erro: '+x.message)}};
-const invCsv=async(inv,btn)=>{const l=[['Tablet','Modelo','Resultado','Itens com avaria','Chip','Observacao','Fotos','Validado em','Validado por (matricula)']].concat(invTabs(inv).map(t=>{const it=inv.itens?.[t.id];return[t.codigo,t.modelo,INVR[invRes(it)][1],invNok(it),it?.chip==='sim'?'Com chip':it?.chip==='nao'?'Sem chip':'',it?.obs||'',(it?.fotos||[]).length,it?fmtH(it.data):'',it?.por||'']}));
- const txt=btn.textContent;try{await navigator.clipboard.writeText(l.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n'));btn.textContent='Copiado!'}catch{btn.textContent='Não foi possível copiar'}setTimeout(()=>btn.textContent=txt,2000)};
+const invCsv=(inv)=>{if(!inv)return;const l=[['Tablet','Modelo','Resultado','Itens com avaria','Chip','Observacao','Fotos','Validado em','Validado por (matricula)']].concat(invTabs(inv).map(t=>{const it=inv.itens?.[t.id];return[t.codigo,t.modelo,INVR[invRes(it)][1],invNok(it),it?.chip==='sim'?'Com chip':it?.chip==='nao'?'Sem chip':'',it?.obs||'',(it?.fotos||[]).length,it?fmtH(it.data):'',it?.por||'']}));
+ baixarExcel(`inventario_${new Date(inv.inicio).toLocaleDateString('sv').replace(/-/g,'')}_${inv.responsavel.split(' ')[0]}`,{'Inventario':l})};
 function encerrarInv(){const a=invAberto();if(!a)return;const c=invCont(a);
  $('#dlgOk').textContent='Salvar';dlg('Encerrar inventário?',`<p class="mut">${c.pendente?`<b style="color:var(--bad)">Ainda há ${c.pendente} tablet(s) pendente(s)</b> — eles ficarão registrados como não verificados.<br>`:''}Resultado: ${c.ok} OK · ${c.avaria} com avaria · ${c.nao_localizado} não localizados. As fotos do inventário ficam guardadas permanentemente.</p>
  <label style="display:flex;gap:10px;align-items:center;font-weight:700;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--soft);cursor:pointer"><input type="checkbox" id="invAtu" checked style="width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--or)">Marcar como Indisponível os tablets com avaria ou não localizados (exceto os que estão em uso)</label>`,async()=>{
@@ -501,7 +617,7 @@ function editTab(t){$('#dlgOk').textContent='Salvar';dlg(t?'Editar tablet':'Novo
  const id=t?.id||'t'+Date.now();await db.collection('tablets').doc(id).set({codigo:cod,modelo:$('#xM').value.trim(),status:$('#xS').value,obs:$('#xO').value.trim(),usoAtual:t?.usoAtual||null})})}
 function editUso(u){$('#dlgOk').textContent='Salvar';const dt=ms=>ms?new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
  dlg('Editar registro de uso',`<div class="row"><div><label for="yN">Nome</label><input id="yN" value="${esc(u.nome)}"></div><div><label for="yS">Sobrenome</label><input id="yS" value="${esc(u.sobrenome)}"></div></div><label for="yM">Matrícula</label><input id="yM" value="${esc(u.matricula)}"><div class="row"><div><label for="yI">Retirada</label><input id="yI" type="datetime-local" value="${dt(u.inicio)}"></div><div><label for="yF">Devolução</label><input id="yF" type="datetime-local" value="${dt(u.fim)}"></div></div><label for="yO">Observações</label><textarea id="yO" rows="3">${esc([u.obsRet,u.obsDev].filter(Boolean).join(' | '))}</textarea>
- <p class="mut">Chip na retirada: ${u.chip==='sim'?'Sim':u.chip==='nao'?'Não':'—'}<br>Retirada: ${u.chkRet?ITENS.map((x,i)=>esc(x)+': '+(u.chkRet[i]==='ok'?'OK':'Avaria')).join(' · '):'—'}<br>Devolução: ${u.chkDev?ITENS.map((x,i)=>esc(x)+': '+(u.chkDev[i]==='ok'?'OK':'Avaria')).join(' · '):'em uso'}</p>${(()=>{const fs=[...(u.fotosRet||[]),...(u.fotos||[])];if(!fs.length)return u.fotosExcluidas?`<p class="mut">As ${u.fotosExcluidas} fotos deste registro já foram excluídas pelo prazo de 25h e não podem ser recuperadas.</p>`:'<p class="mut">Sem fotos neste registro.</p>';
+ <p class="mut">Chip na retirada: ${u.chip==='sim'?'Sim':u.chip==='nao'?'Não':'—'}<br>Retirada: ${u.chkRet?ITENS.map((x,i)=>esc(x)+': '+(u.chkRet[i]==='ok'?'OK':'Avaria')).join(' · '):'—'}<br>Termo de responsabilidade: ${u.termoAceito?'aceito em '+fmtH(u.termoEm):'não registrado'}<br>Devolução: ${u.chkDev?ITENS.map((x,i)=>esc(x)+': '+(u.chkDev[i]==='ok'?'OK':'Avaria')).join(' · '):'em uso'}</p>${(()=>{const fs=[...(u.fotosRet||[]),...(u.fotos||[])];if(!fs.length)return u.fotosExcluidas?`<p class="mut">As ${u.fotosExcluidas} fotos deste registro já foram excluídas pelo prazo de 25h e não podem ser recuperadas.</p>`:'<p class="mut">Sem fotos neste registro.</p>';
   return `<label>Fotos (${fs.length})</label><div class="thumbs">${fs.map(f=>`<a href="${esc(pub(f.id))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(pub(f.id))}" alt="${esc(f.nome)}"></a>`).join('')}</div>
   <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin-top:14px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--soft);cursor:pointer"><input type="checkbox" id="yP" style="width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--or)"${u.fotosPermanentes?' checked':''}>Manter fotos permanentemente (não excluir após 25h)</label>`})()}`,async()=>{
  const ini=new Date($('#yI').value).getTime(),fim=$('#yF').value?new Date($('#yF').value).getTime():null;if(fim&&fim<ini)throw new Error('Devolução antes da retirada.');
@@ -523,13 +639,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.invcsv)invCsv(invs.find(i=>i.id===d.invcsv),b);
  if(d.invver)invVer(d.invver);
  if(d.invfotos){const[x,y]=d.invfotos.split('|');invFotos(x,y)}
+ if(d.ec)editColab(colabs.find(c=>c.id===d.ec));
+ if(d.xc){const c=colabs.find(x=>x.id===d.xc);confirmar('Remover '+c.nome+' do cadastro?',()=>db.collection('colaboradores').doc(c.id).delete())}
  if(d.xg)confirmar('Remover gestor?',()=>db.collection('gestores').doc(d.xg).delete());
 });
 $('#gForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#gMat').value);if(!m)return;await db.collection('gestores').doc('g'+m.replace(/\W/g,'')).set({nome:cap($('#gNome').value),matricula:m});e.target.reset()};
 $('#historySwitch').onclick=e=>{const b=e.target.closest('button[data-history-kind]');if(!b)return;historyKind=b.dataset.historyKind;render()};
 $('#photoSwitch').onclick=e=>{const b=e.target.closest('button[data-photo-kind]');if(!b)return;photoKind=b.dataset.photoKind;render()};
-$('#uCsv').onclick=async()=>{const l=[['Tablet','Nome','Sobrenome','Matricula','Retirada','Devolucao','Duracao','Chip na retirada','Estado devolucao','Fotos','Observacoes']].concat(filtUsos().map(u=>[u.tabletCodigo,u.nome,u.sobrenome,u.matricula,fmtH(u.inicio),fmtH(u.fim),u.fim?fmtD(u.fim-u.inicio):'em uso',u.chip==='sim'?'Sim':u.chip==='nao'?'Nao':'',!u.chkDev?'em uso':u.chkDev.includes('nok')?'Avaria':'OK',[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>f.nome).join(' '),[u.obsRet,u.obsDev].filter(Boolean).join(' | ')]));
- try{await navigator.clipboard.writeText(l.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n'));$('#uCsv').textContent='Copiado!'}catch{$('#uCsv').textContent='Não foi possível copiar'}setTimeout(()=>$('#uCsv').textContent='Copiar CSV',2000)};
+$('#uCsv').onclick=()=>{const l=[['Tablet','Nome','Sobrenome','Matricula','Tipo','Retirada','Devolucao','Duracao','Chip na retirada','Estado devolucao','Termo aceito','Fotos','Observacoes']].concat(filtUsos().map(u=>[u.tabletCodigo,u.nome,u.sobrenome,u.matricula,u.tipoUsuario==='freelancer-rpa'?'Freelancer RPA':'Colaborador',fmtH(u.inicio),fmtH(u.fim),u.fim?fmtD(u.fim-u.inicio):'em uso',u.chip==='sim'?'Sim':u.chip==='nao'?'Nao':'',!u.chkDev?'em uso':u.chkDev.includes('nok')?'Avaria':'OK',u.termoAceito?'Sim '+fmtH(u.termoEm):'',[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>f.nome).join(' '),[u.obsRet,u.obsDev].filter(Boolean).join(' | ')]));
+ baixarExcel(`historico_tablets_${historyKind}_${hoje()}`,{'Historico':l})};
 $('#qGen').onclick=()=>{const u=$('#qUrl').value.trim();if(!/^https:\/\//.test(u))return;const box=$('#qrBox');box.innerHTML='';box.classList.remove('hide');if(window.QRCode)new QRCode(box,{text:u,width:240,height:240,colorDark:'#FF6B00',colorLight:'#ffffff'});else box.textContent='Biblioteca de QR indisponível.'};
 }
 </script>
