@@ -120,7 +120,13 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
   <div id="pInvLista" class="hide">
     <h2>Inventário de tablets</h2>
     <p class="mut" id="iProg"></p><div class="bar" id="iBar"></div>
-    <p class="mut">Toque em cada tablet para validar. Os pendentes aparecem primeiro.</p>
+    <div style="position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 10px">
+      <input id="iBusca" type="search" inputmode="search" enterkeyhint="go" autocomplete="off" placeholder="🔎 Digite o código do tablet (ex: 12) e toque em Ir">
+      <div class="history-switch" id="iFiltro" role="group" aria-label="Filtrar tablets" style="margin:10px 0 0">
+        <button type="button" class="on" data-if="todos">Todos</button><button type="button" data-if="pendentes">Pendentes</button><button type="button" data-if="validados">Validados</button>
+      </div>
+    </div>
+    <p class="mut" id="iDica">Toque em um tablet para validar. Os pendentes aparecem primeiro.</p>
     <div class="invList" id="iLista"></div>
     <div class="row" style="margin-top:18px"><button type="button" class="btn sec" id="iSair" data-back>Sair do inventário</button></div>
   </div>
@@ -209,7 +215,9 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
     <div id="invSetup" class="card hide" style="margin-bottom:20px"><h3>Falta um passo no Supabase</h3><p class="mut">Abra o Supabase › SQL Editor, cole o comando abaixo e clique em Run. Depois recarregue esta página.</p>
 <pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:13px">create table if not exists public.inventarios (id text primary key, data jsonb not null default '{}'::jsonb);
 alter table public.inventarios enable row level security;
-create policy "inventarios acesso app" on public.inventarios for all to anon, authenticated using (true) with check (true);</pre><p class="err" id="invSetupErr"></p></div>
+create policy "inventarios acesso app" on public.inventarios for all to anon, authenticated using (true) with check (true);
+grant select, insert, update, delete on public.inventarios to anon, authenticated;
+notify pgrst, 'reload schema';</pre><p class="err" id="invSetupErr"></p></div>
     <div id="invNovo" class="card" style="margin-bottom:20px"><h3>Iniciar inventário</h3><p class="mut">Defina o responsável. Ele acessa pela página pública (mesmo QR code) no botão “Inventário em andamento”, informa a matrícula e valida cada tablet com checklist, fotos e observações. Gestores cadastrados também podem validar.</p>
       <form class="tools" id="invForm"><input id="invNome" placeholder="Nome do responsável" required><input id="invMat" placeholder="Matrícula do responsável" required inputmode="numeric"><button class="btn">Iniciar inventário</button></form><p class="err" id="invFormErr"></p></div>
     <div id="invAtivo" class="hide" style="margin-bottom:20px">
@@ -389,7 +397,9 @@ function render(){if(!gestor)return;
 }
 
 // ---------- inventário ----------
-let invs=[],invErro='',invMat='',fotosInv=[],invTab=null;
+let invs=[],invErro='',invMat='',fotosInv=[],invTab=null,invFiltro='todos',invVisiveis=[];
+const semZeros=v=>String(v??'').toLowerCase().replace(/^0+(?=.)/,'');
+const invBate=(t,q)=>{if(!q)return true;const c=String(t.codigo).toLowerCase();return c.includes(q)||semZeros(c)===semZeros(q)||(!/^\d+$/.test(q)&&(t.modelo||'').toLowerCase().includes(q))};
 const invAberto=()=>invs.find(i=>i.status==='aberto');
 const invRes=it=>!it?'pendente':!it.localizado?'nao_localizado':(it.chk||[]).includes('nok')||it.chip==='nao'?'avaria':'ok';
 const INVR={ok:['p-disponivel','OK'],avaria:['p-indisponivel','Avaria'],nao_localizado:['p-indisponivel','Não localizado'],pendente:['p-manutencao','Pendente']};
@@ -402,15 +412,22 @@ function renderInvPub(){const a=invAberto();$('#goInv').classList.toggle('hide',
  if(!$('#pInvLista').classList.contains('hide'))listaInv()}
 $('#goInv').onclick=()=>{const a=invAberto();if(!a)return;$('#pInvLogin').reset();err('#iErr0');$('#iResp').textContent='Responsável: '+a.responsavel+'. Informe sua matrícula para começar.';pv('pInvLogin')};
 $('#pInvLogin').onsubmit=e=>{e.preventDefault();const a=invAberto(),m=normMat($('#iMat').value);if(!a)return err('#iErr0','Não há inventário em andamento.');
- if(!sameMat(m,a.matResp)&&!gestores.some(g=>sameMat(g.matricula,m)))return err('#iErr0','Matrícula não autorizada para este inventário.');invMat=m;listaInv()};
+ if(!sameMat(m,a.matResp)&&!gestores.some(g=>sameMat(g.matricula,m)))return err('#iErr0','Matrícula não autorizada para este inventário.');invMat=m;$('#iBusca').value='';invFiltro='todos';listaInv()};
 $('#iSair').addEventListener('click',()=>{invMat=''});
 function listaInv(){const a=invAberto();if(!a||!invMat){pv('pHome');return}
  const c=invCont(a),tot=tablets.length,feitos=tot-c.pendente;
  $('#iProg').textContent=`${feitos} de ${tot} tablets validados · ${c.ok} OK · ${c.avaria} com avaria · ${c.nao_localizado} não localizados`;
  $('#iBar').innerHTML=[['ok','var(--ok)'],['avaria','var(--warn)'],['nao_localizado','var(--bad)']].map(([k,col])=>`<i style="width:${tot?c[k]/tot*100:0}%;background:${col}"></i>`).join('');
- const ord=[...tablets].sort((x,y)=>(a.itens?.[x.id]?1:0)-(a.itens?.[y.id]?1:0));
- $('#iLista').innerHTML=ord.map(t=>{const u=usos.find(u=>u.status==='ativo'&&u.tabletId===t.id);return `<button type="button" class="invItem" data-invtab="${esc(t.id)}"><span><b>Tablet ${esc(t.codigo)}</b><small>${esc(t.modelo||'')}${u?' · em uso por '+esc(u.nome):''}</small></span>${invPill(invRes(a.itens?.[t.id]))}</button>`}).join('')||'<p class="mut">Nenhum tablet cadastrado.</p>';
- if($('#pInvLista').classList.contains('hide'))pv('pInvLista')}
+ const q=$('#iBusca').value.trim().toLowerCase();
+ const ord=[...tablets].filter(t=>invBate(t,q)&&(invFiltro==='todos'||(invFiltro==='pendentes')===!a.itens?.[t.id])).sort((x,y)=>{const ex=q&&semZeros(x.codigo)===semZeros(q)?0:1,ey=q&&semZeros(y.codigo)===semZeros(q)?0:1;return ex-ey||(a.itens?.[x.id]?1:0)-(a.itens?.[y.id]?1:0)});invVisiveis=ord;
+ $$('#iFiltro button').forEach(b=>b.classList.toggle('on',b.dataset.if===invFiltro));
+ $('#iDica').textContent=q?(ord.length?`${ord.length} resultado(s) para “${q}”.${ord.length===1?' Toque em Ir/Enter para abrir.':''}`:`Nenhum tablet encontrado para “${q}”. Confira o código na etiqueta.`):'Toque em um tablet para validar. Os pendentes aparecem primeiro.';
+ $('#iLista').innerHTML=ord.map(t=>{const u=usos.find(u=>u.status==='ativo'&&u.tabletId===t.id);return `<button type="button" class="invItem" data-invtab="${esc(t.id)}"><span><b>Tablet ${esc(t.codigo)}</b><small>${esc(t.modelo||'')}${u?' · em uso por '+esc(u.nome):''}</small></span>${invPill(invRes(a.itens?.[t.id]))}</button>`}).join('')||(q||invFiltro!=='todos'?'':'<p class="mut">Nenhum tablet cadastrado.</p>');
+ if($('#pInvLista').classList.contains('hide')){pv('pInvLista');setTimeout(()=>$('#iBusca').focus(),50)}}
+$('#iBusca').oninput=()=>listaInv();
+$('#iBusca').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const q=$('#iBusca').value.trim().toLowerCase();if(!q)return;
+ const exato=invVisiveis.filter(t=>semZeros(t.codigo)===semZeros(q));const alvo=exato.length===1?exato[0]:invVisiveis.length===1?invVisiveis[0]:null;if(alvo)abrirInvTab(alvo.id)};
+$('#iFiltro').onclick=e=>{const b=e.target.closest('[data-if]');if(!b)return;invFiltro=b.dataset.if;listaInv()};
 $('#iLista').onclick=e=>{const b=e.target.closest('[data-invtab]');if(b)abrirInvTab(b.dataset.invtab)};
 function abrirInvTab(id){const a=invAberto();invTab=tablets.find(t=>t.id===id);if(!a||!invTab)return;const prev=a.itens?.[id],u=usos.find(u=>u.status==='ativo'&&u.tabletId===id);
  $('#fInv').reset();$('#iTit').textContent='Tablet '+invTab.codigo;
@@ -431,13 +448,13 @@ $('#fInv').onsubmit=async e=>{e.preventDefault();const a=invAberto(),t=invTab;if
   const r=chk_(await sb.from('inventarios').select('data').eq('id',a.id).single()),d=r.data.data;if(d.status!=='aberto')throw new Error('Este inventário já foi encerrado pela gerência.');
   const antigas=d.itens?.[t.id]?.fotos||[];d.itens={...(d.itens||{}),[t.id]:item};chk_(await sb.from('inventarios').update({data:d}).eq('id',a.id));
   if(antigas.length)sb.storage.from('fotos').remove(antigas.map(f=>f.id)).catch(()=>{});
-  a.itens=d.itens;err('#iErr');refresh('inventarios');listaInv()}
+  a.itens=d.itens;err('#iErr');refresh('inventarios');$('#iBusca').value='';listaInv();setTimeout(()=>$('#iBusca').focus(),50)}
  catch(x){if(lista.length)sb.storage.from('fotos').remove(lista.map(f=>f.id)).catch(()=>{});err('#iErr','Erro ao salvar: '+x.message)}$('#iBtn').disabled=false};
 
 // gerência: inventário
 const invRowsHtml=inv=>invTabs(inv).map(t=>{const it=inv.itens?.[t.id],r=invRes(it);return `<tr><td><b>${esc(t.codigo)}</b>${t.modelo?'<br><span class="mut">'+esc(t.modelo)+'</span>':''}</td><td>${invPill(r)}</td><td>${esc(invNok(it))}</td><td>${it?.chip==='sim'?'Com chip':it?.chip==='nao'?'Sem chip':'—'}</td><td>${esc(it?.obs||'')}</td><td class="n">${it?.fotos?.length?`<button class="btn sm sec" data-invfotos="${esc(inv.id)}|${esc(t.id)}">Ver ${it.fotos.length}</button>`:'0'}</td><td>${it?fmtH(it.data):'—'}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nenhum tablet.</td></tr>';
-function renderInvAdm(){const semTabela=/relation|does not exist|schema cache|inventarios/i.test(invErro);
- $('#invSetup').classList.toggle('hide',!invErro);$('#invSetupErr').textContent=invErro&&!semTabela?'Erro: '+invErro:'';
+function renderInvAdm(){
+ $('#invSetup').classList.toggle('hide',!invErro);$('#invSetupErr').textContent=invErro?'Mensagem do Supabase: '+invErro:'';
  const a=invAberto();$('#invNovo').classList.toggle('hide',!!a||!!invErro);$('#invAtivo').classList.toggle('hide',!a);
  if(a){const c=invCont(a),tot=invTabs(a).length;
   $('#invTit').textContent=`Inventário em andamento · desde ${fmtH(a.inicio)} · responsável ${a.responsavel} (${a.matResp})`;
