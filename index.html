@@ -244,6 +244,9 @@ notify pgrst, 'reload schema';</pre><p class="err" id="cfgSetupErr"></p></div>
     <div class="card" style="margin-bottom:20px"><h3>Regra de retirada</h3>
       <label class="termo" for="cfgExigir" style="margin-top:0"><input type="checkbox" id="cfgExigir"><span>Exigir matrícula cadastrada para retirar tablet (colaboradores Movida)</span></label>
       <p class="mut">Ligado: só matrículas desta lista conseguem retirar. Em qualquer caso, quando a matrícula está cadastrada o nome é preenchido sozinho. Freelancers RPA continuam pelo CPF.</p><p class="err" id="cfgMsg"></p></div>
+    <div class="card" style="margin-bottom:20px"><h3>Cadastro automático</h3>
+      <p class="mut">Toda matrícula nova é cadastrada sozinha na primeira retirada, com o nome informado. Matrículas já cadastradas não são alteradas. Ao entrar na gerência, o sistema também confere o histórico completo e cadastra quem ainda faltar.</p>
+      <div class="row"><button type="button" class="btn sec" id="cSync">Sincronizar com o histórico agora</button></div><p class="mut" id="cSyncMsg"></p></div>
     <form class="tools" id="cForm"><input id="cMat" placeholder="Matrícula" required inputmode="numeric"><input id="cNome" placeholder="Nome completo" required><button class="btn">Adicionar colaborador</button></form>
     <details class="card" style="margin-bottom:20px"><summary style="font-weight:800;cursor:pointer;min-height:28px">Importar lista do Excel</summary>
       <p class="mut">No Excel, selecione as duas colunas <b>Matrícula</b> e <b>Nome</b>, copie (Ctrl+C) e cole aqui (Ctrl+V). Uma pessoa por linha. Matrículas já cadastradas são atualizadas.</p>
@@ -361,7 +364,7 @@ const iniciarRetirada=()=>{const disp=tablets.filter(t=>t.status==='disponivel')
  $('#rMat').inputMode='numeric';$('#rNome').readOnly=false;$('#rMatHint').textContent='';$('#rTermoTxt').textContent=TERMO;pv('fRet')};
 $('#rMat').oninput=()=>{if(freelancer)return;const m=normMat($('#rMat').value),c=m&&colabs.find(x=>sameMat(x.matricula,m)),h=$('#rMatHint');
  if(c){$('#rNome').value=c.nome;$('#rNome').readOnly=true;h.style.color='var(--ok)';h.textContent='✓ '+c.nome}
- else{if($('#rNome').readOnly){$('#rNome').value='';$('#rNome').readOnly=false}h.style.color=cfg.exigirCadastro?'var(--bad)':'';h.textContent=m.length>=3?(cfg.exigirCadastro?'Matrícula não cadastrada. Procure a gerência.':colabs.length?'Matrícula não encontrada no cadastro — digite seu nome.':''):''}};
+ else{if($('#rNome').readOnly){$('#rNome').value='';$('#rNome').readOnly=false}h.style.color=cfg.exigirCadastro?'var(--bad)':'';h.textContent=m.length>=3?(cfg.exigirCadastro?'Matrícula não cadastrada. Procure a gerência.':'Primeira retirada? Digite seu nome — o cadastro é feito automaticamente.'):''}};
 $('#goRet').onclick=()=>{fluxo='ret';pv('pIdentidade')};
 $('#goDev').onclick=()=>{fluxo='dev';pv('pIdentidade')};
 $('#freelancerSim').onclick=()=>{freelancer=true;if(fluxo==='ret')iniciarRetirada();else iniciarDevolucao()};
@@ -384,6 +387,7 @@ $('#fRet').onsubmit=async e=>{e.preventDefault();const tab=tablets.find(t=>t.id=
   await db.collection('usos').doc(id).set({tabletId:tab.id,tabletCodigo:tab.codigo,nome:cap($('#rNome').value),sobrenome:'',matricula:identificador,tipoUsuario:freelancer?'freelancer-rpa':'colaborador',inicio:Date.now(),fim:null,status:'ativo',chkRet:c,chip,fotosRet:listaRet,obsRet:$('#rObs').value.trim(),chkDev:null,fotos:[],obsDev:'',termoAceito:true,termoEm:Date.now(),termoTexto:TERMO});
   try{await db.collection('tablets').doc(tab.id).update({status:'em_uso',usoAtual:id})}
   catch(x){try{await db.collection('usos').doc(id).delete();await Promise.all(listaRet.map(f=>ASSETS.delete(f.id)))}catch(limpeza){throw new Error('A retirada falhou e não foi possível limpar todos os registros/fotos. Peça à gerência para conferir este tablet. '+limpeza.message)}throw x}
+  if(!freelancer)autoCadastro(identificador,cap($('#rNome').value));
   $('#doneT').textContent='Retirada registrada';$('#doneM').textContent=`Tablet ${tab.codigo} com ${cap($('#rNome').value)}. O tempo de uso começou a contar agora.`;pv('pDone')}
  catch(x){err('#rErr','Erro ao salvar: '+x.message)}$('#rBtn').disabled=false};
 
@@ -422,7 +426,7 @@ $('#fDev').onsubmit=async e=>{e.preventDefault();const c=readChk($('#dChk'));
 $('#goAdm').onclick=()=>{$('#login').reset();err('#lErr');$('#logHint').textContent=gestores.length?'Informe seu nome e matrícula de gestor.':'Primeiro acesso: o nome e matrícula informados serão cadastrados como gestor principal.';show('login')};
 $('#login').onsubmit=async e=>{e.preventDefault();const nome=$('#lNome').value.trim(),mat=normMat($('#lMat').value);
  if(!gestores.length){await db.collection('gestores').doc('g'+mat.replace(/\W/g,'')).set({nome:cap(nome),matricula:mat});gestor={nome:cap(nome),matricula:mat};show('adm');render();return}
- const g=gestores.find(g=>sameMat(g.matricula,mat)&&g.nome.trim().toLowerCase()===nome.toLowerCase());if(!g)return err('#lErr','Nome ou matrícula não autorizados.');gestor=g;show('adm');render();purge()};
+ const g=gestores.find(g=>sameMat(g.matricula,mat)&&g.nome.trim().toLowerCase()===nome.toLowerCase());if(!g)return err('#lErr','Nome ou matrícula não autorizados.');gestor=g;show('adm');render();purge();setTimeout(()=>sincronizarColabs(),1500)};
 $('#hdrBtn').onclick=()=>{gestor=null;show('pub');pv('pHome')};
 
 // ---------- gerência ----------
@@ -466,7 +470,7 @@ $('#cfgExigir').onchange=async e=>{err('#cfgMsg');if(e.target.checked&&!colabs.l
 function renderColab(){$('#cfgSetup').classList.toggle('hide',!cfgErro);$('#cfgSetupErr').textContent=cfgErro?'Mensagem do Supabase: '+cfgErro:'';
  $('#cfgExigir').checked=!!cfg.exigirCadastro;const q=$('#cBusca').value.trim().toLowerCase(),lst=colabs.filter(c=>(c.nome+' '+c.matricula).toLowerCase().includes(q));
  $('#cTotal').textContent=`${colabs.length} colaborador(es) cadastrado(s)${q?` · ${lst.length} na busca`:''}.`;
- $('#tColab').innerHTML=lst.slice(0,300).map(c=>`<tr><td>${esc(c.matricula)}</td><td>${esc(c.nome)}</td><td class="n">${usos.filter(u=>sameMat(u.matricula,c.matricula)).length}</td><td class="act"><button class="btn sm sec" data-ec="${esc(c.id)}">Editar</button> <button class="btn sm dan" data-xc="${esc(c.id)}">Remover</button></td></tr>`).join('')+(lst.length>300?'<tr><td colspan="4" class="mut">Mostrando 300 — use a busca para encontrar os demais.</td></tr>':'')||'<tr><td colspan="4" class="mut">Nenhum colaborador cadastrado.</td></tr>'}
+ $('#tColab').innerHTML=lst.slice(0,300).map(c=>`<tr><td>${esc(c.matricula)}</td><td>${esc(c.nome)}${c.origem==='auto'?' <span class="pill p-em_uso" title="Cadastrado automaticamente pela retirada">auto</span>':''}</td><td class="n">${usos.filter(u=>sameMat(u.matricula,c.matricula)).length}</td><td class="act"><button class="btn sm sec" data-ec="${esc(c.id)}">Editar</button> <button class="btn sm dan" data-xc="${esc(c.id)}">Remover</button></td></tr>`).join('')+(lst.length>300?'<tr><td colspan="4" class="mut">Mostrando 300 — use a busca para encontrar os demais.</td></tr>':'')||'<tr><td colspan="4" class="mut">Nenhum colaborador cadastrado.</td></tr>'}
 $('#cBusca').oninput=()=>renderColab();
 const cid=m=>'c'+normMat(m).replace(/\W/g,'');
 $('#cForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#cMat').value),n=cap($('#cNome').value);if(!m||!n)return;try{await db.collection('colaboradores').doc(cid(m)).set({matricula:m,nome:n});e.target.reset();$('#cMat').focus()}catch(x){alert('Erro: '+x.message)}};
@@ -477,6 +481,19 @@ $('#cImpBtn').onclick=async()=>{const linhas=$('#cImp').value.split(/\r?\n/).map
  try{for(let i=0;i<uniq.length;i+=500){$('#cImpMsg').textContent=`Importando ${Math.min(i+500,uniq.length)} de ${uniq.length}…`;chk_(await sb.from('colaboradores').upsert(uniq.slice(i,i+500)))}
   refresh('colaboradores');$('#cImp').value='';$('#cImpMsg').textContent=`✓ ${uniq.length} colaborador(es) importado(s).`+(ruins.length?` ${ruins.length} linha(s) ignorada(s): ${ruins.slice(0,3).join(' | ')}${ruins.length>3?'…':''}`:'')}
  catch(x){$('#cImpMsg').textContent='Erro: '+x.message}$('#cImpBtn').disabled=false};
+async function autoCadastro(mat,nome){try{const m=normMat(mat);if(!m||!nome||cfgErro||colabs.some(c=>sameMat(c.matricula,m)))return;
+ chk_(await sb.from('colaboradores').upsert({id:cid(m),data:{matricula:m,nome:cap(nome),origem:'auto',criadoEm:Date.now()}},{onConflict:'id',ignoreDuplicates:true}));refresh('colaboradores')}catch(x){}}
+let sincronizando=false;
+async function sincronizarColabs(manual){if(sincronizando||!gestor)return;if(cfgErro){if(manual)$('#cSyncMsg').textContent='Rode antes o comando do Supabase indicado acima.';return}
+ sincronizando=true;if(manual)$('#cSyncMsg').textContent='Conferindo o histórico…';
+ try{const r=chk_(await sb.from('usos').select('data')),mapa=new Map();
+  r.data.map(x=>x.data).filter(u=>u&&u.tipoUsuario!=='freelancer-rpa'&&normMat(u.matricula)&&String(u.nome||'').trim()).sort((a,b)=>(a.inicio||0)-(b.inicio||0))
+   .forEach(u=>mapa.set(cid(u.matricula),{id:cid(u.matricula),data:{matricula:normMat(u.matricula),nome:cap((u.nome+' '+(u.sobrenome||'')).trim()),origem:'auto',criadoEm:Date.now()}}));
+  const ja=new Set(colabs.map(c=>c.id)),novos=[...mapa.values()].filter(o=>!ja.has(o.id)&&!colabs.some(c=>sameMat(c.matricula,o.data.matricula)));
+  for(let i=0;i<novos.length;i+=500)chk_(await sb.from('colaboradores').upsert(novos.slice(i,i+500),{onConflict:'id',ignoreDuplicates:true}));
+  if(novos.length)refresh('colaboradores');if(manual)$('#cSyncMsg').textContent=novos.length?`✓ ${novos.length} colaborador(es) cadastrado(s) a partir do histórico.`:'✓ Tudo em dia: todos que já retiraram tablet estão cadastrados.'}
+ catch(x){if(manual)$('#cSyncMsg').textContent='Erro: '+x.message}finally{sincronizando=false}}
+$('#cSync').onclick=()=>sincronizarColabs(true);
 function editColab(c){$('#dlgOk').textContent='Salvar';dlg('Editar colaborador',`<label for="zM">Matrícula</label><input id="zM" value="${esc(c.matricula)}" disabled><label for="zN">Nome</label><input id="zN" required value="${esc(c.nome)}">`,async()=>{await db.collection('colaboradores').doc(c.id).update({nome:cap($('#zN').value)})})}
 
 // janela de dados
