@@ -155,10 +155,11 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
 <form id="login" class="card pub hide">
   <h2>Acesso da gerência</h2><p class="mut" id="logHint">Entre com o e-mail cadastrado como gestor e sua senha.</p>
   <label for="lEmail">E-mail</label><input id="lEmail" type="email" required autocomplete="username" inputmode="email">
+  <label for="lMat" id="lMatLabel" class="hide">Matrícula cadastrada como gestor</label><input id="lMat" class="hide" inputmode="numeric" autocomplete="off">
   <label for="lSenha">Senha</label><input id="lSenha" type="password" required autocomplete="current-password">
   <p class="err" id="lErr"></p><p class="mut" id="lMsg"></p>
   <div class="row"><button type="button" class="btn sec" data-back>Voltar</button><button class="btn" id="lBtn">Entrar</button></div>
-  <div class="row" style="margin-top:10px"><button type="button" class="btn sec sm" id="lPrimeiro">Primeiro acesso: criar senha</button><button type="button" class="btn sec sm" id="lEsqueci">Esqueci minha senha</button></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="btn sec sm" id="lPrimeiro">Primeiro acesso: cadastrar e-mail e senha</button><button type="button" class="btn sec sm" id="lEsqueci">Esqueci minha senha</button></div>
 </form>
 
 <!-- GERÊNCIA -->
@@ -250,9 +251,9 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
     <table class="stack"><thead><tr><th>Matrícula</th><th>Nome</th><th class="n">Retiradas (período carregado)</th><th></th></tr></thead><tbody id="tColab"></tbody></table>
   </div>
   <div data-v="gestores" class="hide">
-    <p class="mut">Cada gestor entra com o próprio e-mail e senha. Para incluir alguém: <b>1)</b> no Supabase › Authentication › Users › <b>Add user › Create new user</b>, informe o e-mail e uma senha provisória e marque <b>Auto Confirm User</b>; <b>2)</b> inclua a pessoa aqui com o mesmo e-mail; <b>3)</b> passe a senha provisória e peça para ela trocar em <b>Trocar minha senha</b>.</p>
+    <p class="mut">Cada gestor entra com o próprio e-mail e senha. Para cadastrar um gestor sem e-mail, informe o nome e a matrícula abaixo e deixe o e-mail em branco. A pessoa poderá concluir o primeiro acesso com essa matrícula, o e-mail que usa e uma senha própria; precisará confirmar o e-mail recebido. Antes de usar o cadastro automático, execute <b>supabase_gestor_autocadastro.sql</b> no SQL Editor do Supabase. Gestores com e-mail já cadastrado continuam entrando normalmente.</p>
     <div class="row" style="margin-bottom:14px;max-width:260px"><button type="button" class="btn sec" id="gSenha">Trocar minha senha</button></div>
-    <form class="tools" id="gForm"><input id="gNome" placeholder="Nome completo" required><input id="gMat" placeholder="Matrícula" required inputmode="numeric"><input id="gEmail" type="email" placeholder="E-mail" required><button class="btn">Adicionar gestor</button></form>
+    <form class="tools" id="gForm"><input id="gNome" placeholder="Nome completo" required><input id="gMat" placeholder="Matrícula" required inputmode="numeric"><input id="gEmail" type="email" placeholder="E-mail (opcional)"><button class="btn">Adicionar gestor</button></form>
     <table class="stack"><thead><tr><th>Nome</th><th>Matrícula</th><th>E-mail</th><th></th></tr></thead><tbody id="tGest"></tbody></table>
   </div>
   <div data-v="inv" class="hide">
@@ -342,8 +343,8 @@ const cpfValido=s=>{const n=cpfNormalizado(s);if(n.length!==11||/^(\d)\1{10}$/.t
  try{await carregarPub()}catch(x){clearTimeout(to);const m=x.message||String(x);$('#loadMsg').textContent=/pub_estado|function|schema cache|does not exist/i.test(m)?'Falta rodar no Supabase o script de segurança (supabase_seguranca.sql) no SQL Editor. ('+m+')':/api key|jwt|apikey|Invalid/i.test(m)?'A chave do Supabase está errada. Copie novamente a chave anon/publishable. ('+m+')':'Erro do Supabase: '+m;return}
  clearTimeout(to);show('pub');pv('pHome');
  setInterval(()=>{if(!gestor)carregarPub().catch(()=>{})},8000);
- sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(novaSenha,0);else if(ev==='SIGNED_IN'&&!gestor&&!recuperando)setTimeout(()=>entrarGestor(true),0)});
- const ss=await sb.auth.getSession();if(ss.data&&ss.data.session&&!recuperando)entrarGestor(true);
+ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(novaSenha,0);else if(ev==='SIGNED_IN'&&!gestor&&!recuperando)setTimeout(()=>finalizarAcesso(true),0)});
+ const ss=await sb.auth.getSession();if(ss.data&&ss.data.session&&!recuperando)finalizarAcesso(true);
 })();
 const ordTab=l=>l.sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'pt',{numeric:true}));
 // Página pública: só o necessário, pela função pub_estado (sem nomes, matrículas ou CPFs)
@@ -432,27 +433,70 @@ $('#fDev').onsubmit=async e=>{e.preventDefault();const c=readChk($('#dChk'));
 // Gestores entram com e-mail + senha (Supabase Auth). A sessão vale só nesta aba: fechou a aba, saiu.
 const emailOk=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const lEmail=()=>$('#lEmail').value.trim().toLowerCase();
+let primeiroAcesso=false;
 $('#goAdm').onclick=async()=>{$('#login').reset();err('#lErr');$('#lMsg').textContent='';show('login');
- try{const s=await sb.auth.getSession();if(s.data&&s.data.session&&!recuperando)entrarGestor(false)}catch(x){}};
+ primeiroAcesso=false;$('#lMat').classList.add('hide');$('#lMatLabel').classList.add('hide');$('#lEsqueci').classList.remove('hide');$('#lBtn').textContent='Entrar';$('#lPrimeiro').textContent='Primeiro acesso: cadastrar e-mail e senha';$('#lSenha').autocomplete='current-password';
+ try{const s=await sb.auth.getSession();if(s.data&&s.data.session&&!recuperando){if(s.data.session.user.user_metadata?.cadastro_gestor===true)finalizarAcesso(false);else entrarGestor(false)}}catch(x){}};
+async function finalizarAcesso(silencioso){
+ try{
+  const s=await sb.auth.getSession(),user=s.data?.session?.user;
+  if(user?.user_metadata?.matricula){
+   if(user.user_metadata.cadastro_gestor!==true){await entrarGestor(silencioso);return}
+   const r=await sb.rpc('registrar_gestor');
+   if(r.error)throw new Error(r.error.message);
+   const limpo=await sb.auth.updateUser({data:{matricula:null,cadastro_gestor:null}});
+   if(limpo.error)throw new Error(limpo.error.message);
+  }
+  await entrarGestor(silencioso)
+ }catch(x){
+  const s=await sb.auth.getSession(),matricula=s.data?.session?.user?.user_metadata?.matricula||'';
+  primeiroAcesso=true;$('#lMat').value=matricula;$('#lMat').classList.remove('hide');$('#lMatLabel').classList.remove('hide');
+  $('#lSenha').autocomplete='new-password';$('#lBtn').textContent='Tentar novamente';$('#lPrimeiro').textContent='Já tenho acesso: entrar';
+  $('#lEsqueci').classList.add('hide');$('#logHint').textContent='Confira a matrícula informada. Se necessário, corrija e tente concluir o cadastro novamente.';
+  show('login');
+  const motivo=/registrar_gestor|schema cache|does not exist/i.test(x.message)?'O administrador precisa executar supabase_gestor_autocadastro.sql no SQL Editor do Supabase.':x.message;
+  err('#lErr','Não foi possível vincular o acesso à matrícula. Confirme seu e-mail e verifique se a matrícula já está cadastrada como gestor. ('+motivo+')')
+ }
+}
 async function entrarGestor(silencioso){if(entrando||gestor)return;entrando=true;
  try{const r=await sb.rpc('sou_gestor');if(r.error)throw new Error(r.error.message);
   if(!r.data){await sb.auth.signOut();if(!silencioso||!$('#login').classList.contains('hide'))err('#lErr','Este e-mail não está cadastrado como gestor. Peça a um gestor para incluí-lo na aba Gestores.');return}
   gestor=r.data;iniciarAdm();show('adm');render()}
  catch(x){if(!silencioso)err('#lErr','Erro ao entrar: '+x.message)}finally{entrando=false}}
 $('#login').onsubmit=async e=>{e.preventDefault();err('#lErr');$('#lMsg').textContent='';const email=lEmail(),senha=$('#lSenha').value;
- if(!emailOk(email))return err('#lErr','Informe um e-mail válido.');$('#lBtn').disabled=true;
+ if(!emailOk(email))return err('#lErr','Informe um e-mail válido.');
+ if(primeiroAcesso){
+  const matricula=normMat($('#lMat').value);
+  if(!matricula)return err('#lErr','Informe sua matrícula cadastrada como gestor.');
+  if(senha.length<8)return err('#lErr','A senha precisa ter pelo menos 8 caracteres.');
+  $('#lBtn').disabled=true;
+  try{
+   const sessao=await sb.auth.getSession();
+   if(sessao.data?.session){
+    const meta=await sb.auth.updateUser({data:{matricula,cadastro_gestor:true}});
+    if(meta.error)throw new Error(meta.error.message);
+    await finalizarAcesso(false);return
+   }
+   const r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:URL_APP,data:{matricula,cadastro_gestor:true}}});
+   if(r.error)return err('#lErr','Erro ao cadastrar: '+r.error.message);
+   if(r.data.session){await finalizarAcesso(false);return}
+   if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)return err('#lErr','Este e-mail já tem uma conta. Entre com ela e tente o primeiro acesso novamente para corrigir a matrícula.');
+   $('#lMsg').textContent=`Enviamos um link de confirmação para ${email}. Abra o link no mesmo navegador para concluir seu primeiro acesso.`
+  }catch(x){err('#lErr','Erro ao cadastrar: '+x.message)}finally{$('#lBtn').disabled=false}
+  return
+ }
+ $('#lBtn').disabled=true;
  try{const r=await sb.auth.signInWithPassword({email,password:senha});
   if(r.error)return err('#lErr',/confirm/i.test(r.error.message)?'Seu e-mail ainda não foi confirmado. Abra o link que enviamos para a sua caixa de entrada.':/invalid/i.test(r.error.message)?'E-mail ou senha incorretos.':'Erro: '+r.error.message);
   await entrarGestor(false)}
  catch(x){err('#lErr','Erro: '+x.message)}finally{$('#lBtn').disabled=false}};
-$('#lPrimeiro').onclick=async()=>{err('#lErr');$('#lMsg').textContent='';const email=lEmail(),senha=$('#lSenha').value;
- if(!emailOk(email))return err('#lErr','Informe seu e-mail (o mesmo cadastrado na aba Gestores).');
- if(senha.length<8)return err('#lErr','Digite no campo Senha a senha que você quer criar (mínimo 8 caracteres).');
- try{const r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:URL_APP}});if(r.error)return err('#lErr','Erro: '+r.error.message);
-  if(r.data.session)return entrarGestor(false);
-  if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)return err('#lErr','Este e-mail já tem senha. Use Entrar ou “Esqueci minha senha”.');
-  $('#lMsg').textContent=`Enviamos um link de confirmação para ${email}. Abra o e-mail, toque no link e depois entre aqui com sua senha.`}
- catch(x){err('#lErr','Erro: '+x.message)}};
+$('#lPrimeiro').onclick=()=>{primeiroAcesso=!primeiroAcesso;err('#lErr');$('#lMsg').textContent='';
+ $('#lMat').classList.toggle('hide',!primeiroAcesso);$('#lMatLabel').classList.toggle('hide',!primeiroAcesso);
+ $('#lSenha').autocomplete=primeiroAcesso?'new-password':'current-password';
+ $('#logHint').textContent=primeiroAcesso?'Informe a matrícula já cadastrada como gestor, seu e-mail e a senha que deseja criar. O e-mail precisará ser confirmado.':'Entre com o e-mail cadastrado como gestor e sua senha.';
+ $('#lBtn').textContent=primeiroAcesso?'Cadastrar acesso':'Entrar';
+ $('#lPrimeiro').textContent=primeiroAcesso?'Já tenho acesso: entrar':'Primeiro acesso: cadastrar e-mail e senha';
+ $('#lEsqueci').classList.toggle('hide',primeiroAcesso)};
 $('#lEsqueci').onclick=async()=>{err('#lErr');$('#lMsg').textContent='';const email=lEmail();if(!emailOk(email))return err('#lErr','Digite seu e-mail no campo acima e toque de novo em “Esqueci minha senha”.');
  try{const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:URL_APP});if(r.error)return err('#lErr','Erro: '+r.error.message);
   $('#lMsg').textContent='Se este e-mail tiver acesso, chegará um link para criar uma nova senha. Abra o link neste aparelho.'}
@@ -719,9 +763,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.eg){const g=gestores.find(x=>x.id===d.eg);g?editGestor(g):sumiu()}
  if(d.xg){if(d.xg===gestor.id)return alert('Você não pode remover o seu próprio acesso.');confirmar('Remover gestor?',()=>db.collection('gestores').doc(d.xg).delete())}
 });
-$('#gForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#gMat').value),email=$('#gEmail').value.trim().toLowerCase();if(!m)return;if(!emailOk(email))return alert('Informe um e-mail válido.');
- if(gestores.some(g=>String(g.email||'').toLowerCase()===email))return alert('Este e-mail já é de outro gestor.');
- try{await db.collection('gestores').doc('g'+m.replace(/\W/g,'')).set({nome:cap($('#gNome').value),matricula:m,email});e.target.reset();alert('Gestor incluído. Peça para a pessoa abrir Acesso gerência › “Primeiro acesso: criar senha” com o e-mail '+email+'.')}catch(x){alert('Erro ao salvar gestor: '+x.message)}};
+$('#gForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#gMat').value),email=$('#gEmail').value.trim().toLowerCase();if(!m)return;if(email&&!emailOk(email))return alert('Informe um e-mail válido.');
+ const id='g'+m.replace(/\W/g,'');if(gestores.some(g=>g.id===id))return alert('Esta matrícula já está cadastrada como gestor. Use Editar na lista.');
+ if(email&&gestores.some(g=>String(g.email||'').toLowerCase()===email))return alert('Este e-mail já é de outro gestor.');
+ try{chk_(await sb.from('gestores').insert({id,data:{nome:cap($('#gNome').value),matricula:m,email:email||null}}));refresh('gestores');e.target.reset();alert(email?'Gestor incluído. Peça para a pessoa usar o e-mail '+email+' para entrar.':'Gestor incluído sem e-mail. A pessoa poderá cadastrar o acesso informando a matrícula na tela “Acesso gerência”.')}catch(x){alert('Erro ao salvar gestor: '+x.message)}};
 function editGestor(g){$('#dlgOk').textContent='Salvar';dlg('Editar gestor',`<label for="wN">Nome</label><input id="wN" required value="${esc(g.nome)}"><label for="wM">Matrícula</label><input id="wM" value="${esc(g.matricula)}" disabled><label for="wE">E-mail (usado para entrar)</label><input id="wE" type="email" required value="${esc(g.email)}">${g.id===gestor.id?'<p class="mut">Se trocar o seu próprio e-mail, você precisará criar senha de novo com o e-mail novo.</p>':''}`,async()=>{
  const email=$('#wE').value.trim().toLowerCase();if(!emailOk(email))throw new Error('Informe um e-mail válido.');if(gestores.some(x=>x.id!==g.id&&String(x.email||'').toLowerCase()===email))throw new Error('Este e-mail já é de outro gestor.');
  await db.collection('gestores').doc(g.id).update({nome:cap($('#wN').value),email})})}
