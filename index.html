@@ -153,11 +153,12 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
 
 <!-- LOGIN GERÊNCIA -->
 <form id="login" class="card pub hide">
-  <h2>Acesso da gerência</h2><p class="mut" id="logHint">Informe seu nome e matrícula de gestor.</p>
-  <label for="lNome">Nome completo</label><input id="lNome" required>
-  <label for="lMat">Matrícula</label><input id="lMat" required inputmode="numeric">
-  <p class="err" id="lErr"></p>
-  <div class="row"><button type="button" class="btn sec" data-back>Voltar</button><button class="btn">Entrar</button></div>
+  <h2>Acesso da gerência</h2><p class="mut" id="logHint">Entre com o e-mail cadastrado como gestor e sua senha.</p>
+  <label for="lEmail">E-mail</label><input id="lEmail" type="email" required autocomplete="username" inputmode="email">
+  <label for="lSenha">Senha</label><input id="lSenha" type="password" required autocomplete="current-password">
+  <p class="err" id="lErr"></p><p class="mut" id="lMsg"></p>
+  <div class="row"><button type="button" class="btn sec" data-back>Voltar</button><button class="btn" id="lBtn">Entrar</button></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="btn sec sm" id="lPrimeiro">Primeiro acesso: criar senha</button><button type="button" class="btn sec sm" id="lEsqueci">Esqueci minha senha</button></div>
 </form>
 
 <!-- GERÊNCIA -->
@@ -232,15 +233,7 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
     </div>
   </div>
   <div data-v="colab" class="hide">
-    <div id="cfgSetup" class="card hide" style="margin-bottom:20px"><h3>Falta um passo no Supabase</h3><p class="mut">Abra o Supabase › SQL Editor, cole o comando abaixo e clique em Run. Depois recarregue esta página.</p>
-<pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:13px">create table if not exists public.colaboradores (id text primary key, data jsonb not null default '{}'::jsonb);
-create table if not exists public.config (id text primary key, data jsonb not null default '{}'::jsonb);
-alter table public.colaboradores enable row level security;
-alter table public.config enable row level security;
-create policy "colaboradores acesso app" on public.colaboradores for all to anon, authenticated using (true) with check (true);
-create policy "config acesso app" on public.config for all to anon, authenticated using (true) with check (true);
-grant select, insert, update, delete on public.colaboradores, public.config to anon, authenticated;
-notify pgrst, 'reload schema';</pre><p class="err" id="cfgSetupErr"></p></div>
+    <div id="cfgSetup" class="card hide" style="margin-bottom:20px"><h3>Falta um passo no Supabase</h3><p class="mut">Abra o Supabase › SQL Editor, cole o conteúdo do arquivo <b>supabase_seguranca.sql</b> (PASSO 1) e clique em Run. Depois recarregue esta página.</p><p class="err" id="cfgSetupErr"></p></div>
     <div class="card" style="margin-bottom:20px"><h3>Regra de retirada</h3>
       <label class="termo" for="cfgExigir" style="margin-top:0"><input type="checkbox" id="cfgExigir"><span>Exigir matrícula cadastrada para retirar tablet (colaboradores Movida)</span></label>
       <p class="mut">Ligado: só matrículas desta lista conseguem retirar. Em qualquer caso, quando a matrícula está cadastrada o nome é preenchido sozinho. Freelancers RPA continuam pelo CPF.</p><p class="err" id="cfgMsg"></p></div>
@@ -257,16 +250,13 @@ notify pgrst, 'reload schema';</pre><p class="err" id="cfgSetupErr"></p></div>
     <table class="stack"><thead><tr><th>Matrícula</th><th>Nome</th><th class="n">Retiradas (período carregado)</th><th></th></tr></thead><tbody id="tColab"></tbody></table>
   </div>
   <div data-v="gestores" class="hide">
-    <form class="tools" id="gForm"><input id="gNome" placeholder="Nome completo" required><input id="gMat" placeholder="Matrícula" required><button class="btn">Adicionar gestor</button></form>
-    <table class="stack"><thead><tr><th>Nome</th><th>Matrícula</th><th></th></tr></thead><tbody id="tGest"></tbody></table>
+    <p class="mut">Cada gestor entra com o próprio e-mail e senha. Para incluir alguém: <b>1)</b> no Supabase › Authentication › Users › <b>Add user › Create new user</b>, informe o e-mail e uma senha provisória e marque <b>Auto Confirm User</b>; <b>2)</b> inclua a pessoa aqui com o mesmo e-mail; <b>3)</b> passe a senha provisória e peça para ela trocar em <b>Trocar minha senha</b>.</p>
+    <div class="row" style="margin-bottom:14px;max-width:260px"><button type="button" class="btn sec" id="gSenha">Trocar minha senha</button></div>
+    <form class="tools" id="gForm"><input id="gNome" placeholder="Nome completo" required><input id="gMat" placeholder="Matrícula" required inputmode="numeric"><input id="gEmail" type="email" placeholder="E-mail" required><button class="btn">Adicionar gestor</button></form>
+    <table class="stack"><thead><tr><th>Nome</th><th>Matrícula</th><th>E-mail</th><th></th></tr></thead><tbody id="tGest"></tbody></table>
   </div>
   <div data-v="inv" class="hide">
-    <div id="invSetup" class="card hide" style="margin-bottom:20px"><h3>Falta um passo no Supabase</h3><p class="mut">Abra o Supabase › SQL Editor, cole o comando abaixo e clique em Run. Depois recarregue esta página.</p>
-<pre style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:13px">create table if not exists public.inventarios (id text primary key, data jsonb not null default '{}'::jsonb);
-alter table public.inventarios enable row level security;
-create policy "inventarios acesso app" on public.inventarios for all to anon, authenticated using (true) with check (true);
-grant select, insert, update, delete on public.inventarios to anon, authenticated;
-notify pgrst, 'reload schema';</pre><p class="err" id="invSetupErr"></p></div>
+    <div id="invSetup" class="card hide" style="margin-bottom:20px"><h3>Falta um passo no Supabase</h3><p class="mut">Abra o Supabase › SQL Editor, cole o conteúdo do arquivo <b>supabase_seguranca.sql</b> (PASSO 1) e clique em Run. Depois recarregue esta página.</p><p class="err" id="invSetupErr"></p></div>
     <div id="invNovo" class="card" style="margin-bottom:20px"><h3>Iniciar inventário</h3><p class="mut">Defina o responsável. Ele acessa pela página pública (mesmo QR code) no botão “Inventário em andamento”, informa a matrícula e valida cada tablet com checklist, fotos e observações. Gestores cadastrados também podem validar.</p>
       <form class="tools" id="invForm"><input id="invNome" placeholder="Nome do responsável" required><input id="invMat" placeholder="Matrícula do responsável" required inputmode="numeric"><button class="btn">Iniciar inventário</button></form><p class="err" id="invFormErr"></p></div>
     <div id="invAtivo" class="hide" style="margin-bottom:20px">
@@ -295,6 +285,7 @@ notify pgrst, 'reload schema';</pre><p class="err" id="invSetupErr"></p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
+const RECUP=/type=recovery/.test(location.hash),URL_APP=location.origin+location.pathname;
 
 // ===== CONFIGURAÇÃO SUPABASE (preencha com os dados do seu projeto) =====
 const SUPABASE_URL='https://ygjifixeanihrxsvhwzz.supabase.co';
@@ -304,28 +295,30 @@ let sb=null,ERRO_INI='';
 try{if(!window.supabase)ERRO_INI='A biblioteca do Supabase não carregou (verifique a internet ou bloqueio da rede da empresa).';
  else if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(SUPABASE_URL.trim()))ERRO_INI='A URL do Supabase no código está errada. Ela deve ser assim: https://xxxxx.supabase.co (sem nada depois).';
  else if(SUPABASE_KEY.includes('COLE_AQUI')||SUPABASE_KEY.trim().length<20)ERRO_INI='A chave do Supabase não foi colada no código.';
- else sb=supabase.createClient(SUPABASE_URL.trim().replace(/\/$/,''),SUPABASE_KEY.trim());}catch(x){ERRO_INI='Erro ao iniciar o Supabase: '+x.message}
+ else sb=supabase.createClient(SUPABASE_URL.trim().replace(/\/$/,''),SUPABASE_KEY.trim(),{auth:{storage:window.sessionStorage,persistSession:true,detectSessionInUrl:true}});}catch(x){ERRO_INI='Erro ao iniciar o Supabase: '+x.message}
 const chk_=r=>{if(r.error)throw new Error(r.error.message);return r};
 let JANELA=90;
-const subs={};const refresh=async n=>{let r;try{if(n==='usos'&&JANELA){r=await sb.from(n).select('id,data').or(`data->>status.eq.ativo,data->>inicio.gte.${Date.now()-JANELA*864e5}`);if(r.error)r=await sb.from(n).select('id,data')}else r=await sb.from(n).select('id,data')}catch(x){r={error:x}}if(r.error){(subs[n]||[]).forEach(s=>s.er&&s.er(r.error));return}const snap={docs:r.data.map(x=>({id:x.id,data:()=>x.data}))};(subs[n]||[]).forEach(s=>s.cb(snap))};
+const subs={},subTimers=[];const pararSubs=()=>{subTimers.forEach(clearInterval);subTimers.length=0;Object.keys(subs).forEach(k=>delete subs[k])};
+const refresh=async n=>{if(!gestor)return;let r;try{if(n==='usos'&&JANELA){r=await sb.from(n).select('id,data').or(`data->>status.eq.ativo,data->>inicio.gte.${Date.now()-JANELA*864e5}`);if(r.error)r=await sb.from(n).select('id,data')}else r=await sb.from(n).select('id,data')}catch(x){r={error:x}}if(!gestor)return;if(r.error){(subs[n]||[]).forEach(s=>s.er&&s.er(r.error));return}const snap={docs:r.data.map(x=>({id:x.id,data:()=>x.data}))};(subs[n]||[]).forEach(s=>s.cb(snap))};
 const SB={collection:n=>({doc:id=>({
   set:async o=>{chk_(await sb.from(n).upsert({id,data:o}));refresh(n)},
-  update:async o=>{const r=chk_(await sb.from(n).select('data').eq('id',id).single());chk_(await sb.from(n).update({data:{...r.data.data,...o}}).eq('id',id));refresh(n)},
+  update:async o=>{const r=chk_(await sb.from(n).select('data').eq('id',id).maybeSingle());if(!r.data){refresh(n);throw new Error('Este registro não existe mais (pode ter sido removido ou alterado em outro aparelho). A lista foi atualizada — tente de novo.')}chk_(await sb.from(n).update({data:{...(r.data.data||{}),...o}}).eq('id',id));refresh(n)},
   delete:async()=>{chk_(await sb.from(n).delete().eq('id',id));refresh(n)}}),
- onSnapshot:(cb,er)=>{(subs[n]=subs[n]||[]).push({cb,er});refresh(n);setInterval(()=>refresh(n),8000)}})};
-const ASSETS={upload:async f=>{const pasta=f.name.split('_').slice(0,2).join('_');const path=pasta+'/'+f.name;chk_(await sb.storage.from('fotos').upload(path,f,{contentType:'image/jpeg',upsert:true}));return{id:path}},
+ onSnapshot:(cb,er)=>{(subs[n]=subs[n]||[]).push({cb,er});refresh(n);subTimers.push(setInterval(()=>refresh(n),8000))}})};
+// O público só pode ENVIAR fotos (não substitui nem apaga): cada arquivo ganha um prefixo único
+const tokenArq=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ASSETS={upload:async(f,pasta)=>{pasta=pasta||f.name.split('_').slice(0,2).join('_');const path=pasta+'/'+tokenArq()+'_'+f.name;chk_(await sb.storage.from('fotos').upload(path,f,{contentType:'image/jpeg',upsert:false}));return{id:path}},
  delete:async id=>{chk_(await sb.storage.from('fotos').remove([id]))}};
 const pub=id=>sb.storage.from('fotos').getPublicUrl(id).data.publicUrl;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Matrículas liberadas para retirar vários tablets ao mesmo tempo
-const MULTI=['30103916'];
+// Matrículas liberadas para retirar vários tablets ao mesmo tempo: agora ficam no Supabase (função pub_retirar, lista v_multi)
 const normMat=s=>String(s??'').normalize('NFKC').trim().replace(/[\s.-]/g,'');
 const sameMat=(a,b)=>{const x=normMat(a),y=normMat(b);return !!x&&x===y};
 const cpfNormalizado=s=>String(s??'').replace(/\D/g,'');
-const usoAtivoCpf=(u,cpf)=>u.status==='ativo'&&cpfNormalizado(u.matricula)===cpf;
 const ITENS=['Tela sem trincas ou riscos','Carcaça sem amassados','Liga e funciona normalmente','Bateria carregada','Carregador e cabo','Capa protetora'];
 const ST={disponivel:'Disponível',em_uso:'Em uso',indisponivel:'Indisponível',manutencao:'Manutenção'};
+let pubInv=null,admIniciado=false,recuperando=RECUP,entrando=false,devIdent='',colabSeq=0,colabTimer=null;
 let fotosRet=[],db=null,tablets=[],usos=[],gestores=[],gestor=null,usoDev=null,fotos=[],tick=null,aba='painel',fluxo='',freelancer=false,photoIndices={},historyKind='colaboradores',photoKind='colaboradores';
 const fmtD=ms=>{if(!ms&&ms!==0)return'—';const s=Math.max(0,Math.floor(ms/1000));return[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const fmtH=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
@@ -346,15 +339,28 @@ const cpfValido=s=>{const n=cpfNormalizado(s);if(n.length!==11||/^(\d)\1{10}$/.t
  const to=setTimeout(()=>$('#loadMsg').textContent='Ainda conectando… verifique a internet.',10000);
  db=sb?SB:null;
  if(!db){clearTimeout(to);$('#loadMsg').textContent=ERRO_INI||'Não foi possível acessar os dados.';return}
- const falha=e=>{clearTimeout(to);const m=e.message||String(e);$('#loadMsg').textContent=/relation|does not exist|schema cache/i.test(m)?'As tabelas não existem no Supabase. Rode o script supabase.sql no SQL Editor. ('+m+')':/api key|jwt|apikey|Invalid/i.test(m)?'A chave do Supabase está errada. Copie novamente a chave anon/publishable. ('+m+')':'Erro do Supabase: '+m};
- let n=0;const ready=()=>{if(++n===3){clearTimeout(to);show('pub');pv('pHome')}};
- db.collection('tablets').onSnapshot(s=>{tablets=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'pt',{numeric:true}));render();if(!tablets._r){tablets._r=1}ready.t||(ready.t=1,ready())},e=>falha(e));
- db.collection('usos').onSnapshot(s=>{usos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.inicio-a.inicio);render();ready.u||(ready.u=1,ready())},falha);
- db.collection('gestores').onSnapshot(s=>{gestores=s.docs.map(d=>({id:d.id,...d.data()}));render();ready.g||(ready.g=1,ready())},falha);
- db.collection('colaboradores').onSnapshot(s=>{colabs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));cfgErro='';render()},e=>{cfgErro=(e&&e.message)||String(e);render()});
- db.collection('config').onSnapshot(s=>{const g=s.docs.find(d=>d.id==='geral');cfg={...CFG0,...(g?g.data():{})};cfgErro='';render()},e=>{cfgErro=(e&&e.message)||String(e);render()});
- db.collection('inventarios').onSnapshot(s=>{invs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.inicio-a.inicio);invErro='';render();renderInvPub()},e=>{invErro=(e&&e.message)||String(e);render()});
+ try{await carregarPub()}catch(x){clearTimeout(to);const m=x.message||String(x);$('#loadMsg').textContent=/pub_estado|function|schema cache|does not exist/i.test(m)?'Falta rodar no Supabase o script de segurança (supabase_seguranca.sql) no SQL Editor. ('+m+')':/api key|jwt|apikey|Invalid/i.test(m)?'A chave do Supabase está errada. Copie novamente a chave anon/publishable. ('+m+')':'Erro do Supabase: '+m;return}
+ clearTimeout(to);show('pub');pv('pHome');
+ setInterval(()=>{if(!gestor)carregarPub().catch(()=>{})},8000);
+ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(novaSenha,0);else if(ev==='SIGNED_IN'&&!gestor&&!recuperando)setTimeout(()=>entrarGestor(true),0)});
+ const ss=await sb.auth.getSession();if(ss.data&&ss.data.session&&!recuperando)entrarGestor(true);
 })();
+const ordTab=l=>l.sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'pt',{numeric:true}));
+// Página pública: só o necessário, pela função pub_estado (sem nomes, matrículas ou CPFs)
+async function carregarPub(){if(gestor)return;const r=await sb.rpc('pub_estado');if(r.error)throw new Error(r.error.message);if(gestor)return;const e=r.data||{};
+ tablets=ordTab(e.tablets||[]);cfg={...CFG0,...(e.config||{})};pubInv=e.inventario||null;renderInvPub()}
+// Gerência: dados completos, só depois do login (e-mail + senha)
+function iniciarAdm(){if(admIniciado)return;admIniciado=true;let purgou=false,sincronizou=false;
+ db.collection('tablets').onSnapshot(s=>{tablets=ordTab(s.docs.map(d=>({id:d.id,...d.data()})));render()});
+ db.collection('usos').onSnapshot(s=>{usos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.inicio-a.inicio);render();if(!purgou){purgou=true;purge()}});
+ db.collection('gestores').onSnapshot(s=>{gestores=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+ db.collection('colaboradores').onSnapshot(s=>{colabs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));cfgErro='';render();if(!sincronizou){sincronizou=true;setTimeout(()=>sincronizarColabs(),1500)}},e=>{cfgErro=(e&&e.message)||String(e);render()});
+ db.collection('config').onSnapshot(s=>{const g=s.docs.find(d=>d.id==='geral');cfg={...CFG0,...(g?g.data():{})};cfgErro='';render()},e=>{cfgErro=(e&&e.message)||String(e);render()});
+ db.collection('inventarios').onSnapshot(s=>{invs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.inicio-a.inicio);invErro='';render()},e=>{invErro=(e&&e.message)||String(e);render()})}
+function sairAdm(){gestor=null;admIniciado=false;pararSubs();usos=[];gestores=[];colabs=[];invs=[];photoIndices={};
+ // apaga da tela tudo o que a gerência viu (nomes, matrículas, CPFs, e-mails), para não ficar no aparelho
+ $$('#adm tbody,#kpis,#bar,#alerta,#gal,#indKpis,#indDia,#indTab,#indAvar,#indAtr,#invKpis,#invBar,#invTit,#cTotal,#uJanela,#cSyncMsg,#cImpMsg,#dlgB,#qrBox').forEach(el=>el.innerHTML='');
+ $$('#adm input:not([type=checkbox]),#adm textarea').forEach(el=>el.value='');if($('#dlg').open)$('#dlg').close();sb.auth.signOut().catch(()=>{});carregarPub().catch(()=>{});show('pub');pv('pHome')}
 
 // ---------- retirada ----------
 const iniciarRetirada=()=>{const disp=tablets.filter(t=>t.status==='disponivel');
@@ -362,9 +368,12 @@ const iniciarRetirada=()=>{const disp=tablets.filter(t=>t.status==='disponivel')
  chk($('#rChk'));$$('#rChip button').forEach(b=>b.classList.remove('on'));fotosRet=[];$('#rThumbs').innerHTML='';err('#rErr');$('#fRet').reset();
  $('#rMatLabel').textContent=freelancer?'CPF':'Matrícula';$('#rMat').placeholder=freelancer?'Somente números':'';
  $('#rMat').inputMode='numeric';$('#rNome').readOnly=false;$('#rMatHint').textContent='';$('#rTermoTxt').textContent=TERMO;pv('fRet')};
-$('#rMat').oninput=()=>{if(freelancer)return;const m=normMat($('#rMat').value),c=m&&colabs.find(x=>sameMat(x.matricula,m)),h=$('#rMatHint');
- if(c){$('#rNome').value=c.nome;$('#rNome').readOnly=true;h.style.color='var(--ok)';h.textContent='✓ '+c.nome}
- else{if($('#rNome').readOnly){$('#rNome').value='';$('#rNome').readOnly=false}h.style.color=cfg.exigirCadastro?'var(--bad)':'';h.textContent=m.length>=3?(cfg.exigirCadastro?'Matrícula não cadastrada. Procure a gerência.':'Primeira retirada? Digite seu nome — o cadastro é feito automaticamente.'):''}};
+$('#rMat').oninput=()=>{if(freelancer)return;const m=normMat($('#rMat').value),h=$('#rMatHint'),seq=++colabSeq;clearTimeout(colabTimer);
+ if($('#rNome').readOnly){$('#rNome').value='';$('#rNome').readOnly=false}
+ const semCad=()=>{h.style.color=cfg.exigirCadastro?'var(--bad)':'';h.textContent=m.length>=3?(cfg.exigirCadastro?'Matrícula não cadastrada. Procure a gerência.':'Primeira retirada? Digite seu nome — o cadastro é feito automaticamente.'):''};
+ if(m.length<3)return semCad();h.style.color='';h.textContent='Conferindo matrícula…';
+ colabTimer=setTimeout(async()=>{let nome=null;try{const r=await sb.rpc('pub_colaborador',{p_mat:m});nome=!r.error&&r.data}catch(x){}if(seq!==colabSeq)return;
+  if(nome){$('#rNome').value=nome;$('#rNome').readOnly=true;h.style.color='var(--ok)';h.textContent='✓ '+nome}else semCad()},350)};
 $('#goRet').onclick=()=>{fluxo='ret';pv('pIdentidade')};
 $('#goDev').onclick=()=>{fluxo='dev';pv('pIdentidade')};
 $('#freelancerSim').onclick=()=>{freelancer=true;if(fluxo==='ret')iniciarRetirada();else iniciarDevolucao()};
@@ -373,32 +382,32 @@ $('#rFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await
 $('#fRet').onsubmit=async e=>{e.preventDefault();const tab=tablets.find(t=>t.id===$('#rTab').value),c=readChk($('#rChk')),mat=$('#rMat').value.trim(),identificador=freelancer?cpfNormalizado(mat):normMat(mat);
  if(freelancer&&!cpfValido(mat))return err('#rErr','Informe um CPF válido.');
  if(!freelancer&&!identificador)return err('#rErr','Informe uma matrícula válida.');
- const colabR=!freelancer&&colabs.find(x=>sameMat(x.matricula,identificador));if(!freelancer&&cfg.exigirCadastro&&!colabR)return err('#rErr','Matrícula não cadastrada. Procure a gerência para liberar seu acesso.');
- if(colabR)$('#rNome').value=colabR.nome;if(!$('#rNome').value.trim())return err('#rErr','Informe seu nome e sobrenome.');
+ if(!$('#rNome').value.trim())return err('#rErr','Informe seu nome e sobrenome.');
  if(!tab)return err('#rErr','Selecione um tablet disponível.');if(c.includes(null))return err('#rErr','Marque todos os itens do checklist.');
  const chip=$('#rChip .on')?.dataset.v;if(!chip)return err('#rErr','Informe se o tablet está com chip.');if(!fotosRet.length)return err('#rErr','Anexe a foto da tela ligada.');if(!$('#rTermo').checked)return err('#rErr','Marque a declaração de responsabilidade para concluir.');
- if((freelancer||!MULTI.includes(identificador))&&usos.some(u=>freelancer?usoAtivoCpf(u,identificador):u.status==='ativo'&&sameMat(u.matricula,identificador)))return err('#rErr',freelancer?'Este CPF já tem um tablet em uso. Faça a devolução primeiro.':'Esta matrícula já tem um tablet em uso. Faça a devolução primeiro.');
  if(tab.status!=='disponivel')return err('#rErr','Este tablet acabou de ser retirado. Escolha outro.');
- $('#rBtn').disabled=true;try{const id='u'+Date.now()+Math.random().toString(36).slice(2,6);
+ $('#rBtn').disabled=true;try{
+  const dadosRet={freelancer,identificador,nome:cap($('#rNome').value),tabletId:tab.id,chkRet:c,chip,obsRet:$('#rObs').value.trim(),termoTexto:TERMO};
+  // confere as regras no servidor ANTES de enviar as fotos (se for recusada, nenhuma foto fica perdida)
+  err('#rErr','Conferindo…');const pre=await sb.rpc('pub_retirar',{p:{...dadosRet,soChecar:true}});if(pre.error)throw new Error(pre.error.message);
   const d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
   const pn=cap($('#rNome').value).split(' ')[0].normalize('NFD').replace(/[^\w]/g,'').toLowerCase(),listaRet=[];
   for(let i=0;i<fotosRet.length;i++){err('#rErr',`Enviando foto ${i+1} de ${fotosRet.length}…`);const nome=`${pn}_${identificador}_tab${String(tab.codigo).replace(/[^\w]/g,'')}_${stamp}_chip${i+1}.jpg`;
    const r=await ASSETS.upload(new File([fotosRet[i]],nome,{type:'image/jpeg'}));listaRet.push({id:r.id,nome})}err('#rErr');
-  await db.collection('usos').doc(id).set({tabletId:tab.id,tabletCodigo:tab.codigo,nome:cap($('#rNome').value),sobrenome:'',matricula:identificador,tipoUsuario:freelancer?'freelancer-rpa':'colaborador',inicio:Date.now(),fim:null,status:'ativo',chkRet:c,chip,fotosRet:listaRet,obsRet:$('#rObs').value.trim(),chkDev:null,fotos:[],obsDev:'',termoAceito:true,termoEm:Date.now(),termoTexto:TERMO});
-  try{await db.collection('tablets').doc(tab.id).update({status:'em_uso',usoAtual:id})}
-  catch(x){try{await db.collection('usos').doc(id).delete();await Promise.all(listaRet.map(f=>ASSETS.delete(f.id)))}catch(limpeza){throw new Error('A retirada falhou e não foi possível limpar todos os registros/fotos. Peça à gerência para conferir este tablet. '+limpeza.message)}throw x}
-  if(!freelancer)autoCadastro(identificador,cap($('#rNome').value));
-  $('#doneT').textContent='Retirada registrada';$('#doneM').textContent=`Tablet ${tab.codigo} com ${cap($('#rNome').value)}. O tempo de uso começou a contar agora.`;pv('pDone')}
- catch(x){err('#rErr','Erro ao salvar: '+x.message)}$('#rBtn').disabled=false};
+  // O servidor confere tudo de novo (tablet livre, uso em aberto, cadastro exigido) e grava numa transação só
+  const r=await sb.rpc('pub_retirar',{p:{...dadosRet,fotosRet:listaRet}});
+  if(r.error)throw new Error(r.error.message);carregarPub().catch(()=>{});
+  $('#doneT').textContent='Retirada registrada';$('#doneM').textContent=`Tablet ${tab.codigo} com ${r.data.nome}. O tempo de uso começou a contar agora.`;pv('pDone')}
+ catch(x){err('#rErr','Não foi possível registrar: '+x.message);carregarPub().catch(()=>{})}$('#rBtn').disabled=false};
 
 // ---------- devolução ----------
 function iniciarDevolucao(){$('#fDevBusca').reset();$('#dSelBox').classList.add('hide');$('#dSel').innerHTML='';err('#dErr0');
  $('#dMatLabel').textContent=freelancer?'Seu CPF':'Sua matrícula';$('#dMat').placeholder=freelancer?'Somente números':'';pv('fDevBusca')}
 $('#dMat').oninput=()=>{$('#dSelBox').classList.add('hide');$('#dSel').innerHTML=''};
-$('#fDevBusca').onsubmit=e=>{e.preventDefault();const identificador=freelancer?cpfNormalizado($('#dMat').value):normMat($('#dMat').value);
+$('#fDevBusca').onsubmit=async e=>{e.preventDefault();const identificador=freelancer?cpfNormalizado($('#dMat').value):normMat($('#dMat').value);
  if(freelancer&&!cpfValido(identificador))return err('#dErr0','Informe um CPF válido.');
  if(!freelancer&&!identificador)return err('#dErr0','Informe uma matrícula válida.');
- const ativos=usos.filter(u=>freelancer?u.tipoUsuario==='freelancer-rpa'&&usoAtivoCpf(u,identificador):u.status==='ativo'&&sameMat(u.matricula,identificador));
+ err('#dErr0','Buscando…');let ativos;try{const r=await sb.rpc('pub_meus_usos',{p_ident:identificador,p_freelancer:freelancer});if(r.error)throw new Error(r.error.message);ativos=r.data||[]}catch(x){return err('#dErr0','Erro ao buscar: '+x.message)}err('#dErr0');devIdent=identificador;
  if(!ativos.length)return err('#dErr0',freelancer?'Nenhum tablet em uso encontrado para este CPF.':'Nenhum tablet em uso para esta matrícula.');
  if(ativos.length>1){if($('#dSelBox').classList.contains('hide')||!$('#dSel').value){$('#dSel').innerHTML='<option value="">Selecione…</option>'+ativos.map(u=>`<option value="${esc(u.id)}">Tablet ${esc(u.tabletCodigo)} · retirado ${fmtH(u.inicio)}</option>`).join('');$('#dSelBox').classList.remove('hide');return err('#dErr0','Você tem '+ativos.length+' tablets em uso. Escolha qual está devolvendo.')}
   usoDev=ativos.find(u=>u.id===$('#dSel').value)}else usoDev=ativos[0];
@@ -409,25 +418,50 @@ const shrink=f=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{co
 $('#dFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotos.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#dThumbs').append(i)}catch(x){err('#dErr',x.message)}}e.target.value=''};
 $('#fDev').onsubmit=async e=>{e.preventDefault();const c=readChk($('#dChk'));
  if(c.includes(null))return err('#dErr','Marque todos os itens do checklist.');if(!fotos.length)return err('#dErr','O anexo das imagens é obrigatório.');
- const assets=ASSETS;if(!assets)return err('#dErr','Sem permissão para enviar fotos. Peça à gerência para liberar seu acesso como colaborador.');
  $('#dBtn').disabled=true;try{const u=usoDev,d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
-  const pn=u.nome.split(' ')[0].normalize('NFD').replace(/[^\w]/g,'').toLowerCase(),lista=[];
+  const pn=String(u.nome||'').split(' ')[0].normalize('NFD').replace(/[^\w]/g,'').toLowerCase(),lista=[];
   for(let i=0;i<fotos.length;i++){err('#dErr',`Enviando foto ${i+1} de ${fotos.length}…`);const nome=`${pn}_${u.matricula}_tab${String(u.tabletCodigo).replace(/[^\w]/g,'')}_${stamp}_${i+1}.jpg`;
-   const r=await assets.upload(new File([fotos[i]],nome,{type:'image/jpeg'}));lista.push({id:r.id,nome})}
-  const fim=Date.now(),avaria=c.includes('nok');
-  await db.collection('usos').doc(u.id).update({fim,duracao:fim-u.inicio,status:'concluido',chkDev:c,fotos:lista,obsDev:$('#dObs').value.trim(),...(avaria?{fotosPermanentes:true}:{})});
-  try{await db.collection('tablets').doc(u.tabletId).update(avaria?{status:'indisponivel',usoAtual:null,obs:'Avaria relatada na devolução por '+u.nome+' ('+u.matricula+')'}:{status:'disponivel',usoAtual:null})}
-  catch(x){try{await db.collection('usos').doc(u.id).update({fim:u.fim??null,duracao:u.duracao??null,status:'ativo',chkDev:u.chkDev??null,fotos:u.fotos||[],obsDev:u.obsDev||'',fotosPermanentes:!!u.fotosPermanentes})}catch(rollback){throw new Error('A devolução falhou e não foi possível reabrir o uso ativo. Acione a gerência para verificar o status do tablet. '+rollback.message)}
-   try{await Promise.all(lista.map(f=>ASSETS.delete(f.id)))}catch(limpeza){throw new Error('O uso foi reaberto, mas não foi possível limpar as fotos enviadas. Avise a gerência. '+limpeza.message)}throw x}
-  clearInterval(tick);err('#dErr');$('#doneT').textContent='Devolução concluída';$('#doneM').textContent=`Tempo de uso: ${fmtD(fim-u.inicio)}.${avaria?' A avaria foi registrada e a gerência será avisada pelo painel.':' Obrigado!'}`;pv('pDone')}
+   const r=await ASSETS.upload(new File([fotos[i]],nome,{type:'image/jpeg'}));lista.push({id:r.id,nome})}
+  // O servidor encerra o uso e libera (ou bloqueia, se houver avaria) o tablet numa transação só
+  const r=await sb.rpc('pub_devolver',{p:{usoId:u.id,identificador:devIdent,chkDev:c,fotos:lista,obsDev:$('#dObs').value.trim()}});
+  if(r.error)throw new Error(r.error.message);const {fim,inicio,avaria}=r.data;carregarPub().catch(()=>{});
+  clearInterval(tick);err('#dErr');$('#doneT').textContent='Devolução concluída';$('#doneM').textContent=`Tempo de uso: ${fmtD(fim-inicio)}.${avaria?' A avaria foi registrada e a gerência será avisada pelo painel.':' Obrigado!'}`;pv('pDone')}
  catch(x){err('#dErr','Erro: '+x.message)}$('#dBtn').disabled=false};
 
 // ---------- login ----------
-$('#goAdm').onclick=()=>{$('#login').reset();err('#lErr');$('#logHint').textContent=gestores.length?'Informe seu nome e matrícula de gestor.':'Primeiro acesso: o nome e matrícula informados serão cadastrados como gestor principal.';show('login')};
-$('#login').onsubmit=async e=>{e.preventDefault();const nome=$('#lNome').value.trim(),mat=normMat($('#lMat').value);
- if(!gestores.length){await db.collection('gestores').doc('g'+mat.replace(/\W/g,'')).set({nome:cap(nome),matricula:mat});gestor={nome:cap(nome),matricula:mat};show('adm');render();return}
- const g=gestores.find(g=>sameMat(g.matricula,mat)&&g.nome.trim().toLowerCase()===nome.toLowerCase());if(!g)return err('#lErr','Nome ou matrícula não autorizados.');gestor=g;show('adm');render();purge();setTimeout(()=>sincronizarColabs(),1500)};
-$('#hdrBtn').onclick=()=>{gestor=null;show('pub');pv('pHome')};
+// Gestores entram com e-mail + senha (Supabase Auth). A sessão vale só nesta aba: fechou a aba, saiu.
+const emailOk=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const lEmail=()=>$('#lEmail').value.trim().toLowerCase();
+$('#goAdm').onclick=async()=>{$('#login').reset();err('#lErr');$('#lMsg').textContent='';show('login');
+ try{const s=await sb.auth.getSession();if(s.data&&s.data.session&&!recuperando)entrarGestor(false)}catch(x){}};
+async function entrarGestor(silencioso){if(entrando||gestor)return;entrando=true;
+ try{const r=await sb.rpc('sou_gestor');if(r.error)throw new Error(r.error.message);
+  if(!r.data){await sb.auth.signOut();if(!silencioso||!$('#login').classList.contains('hide'))err('#lErr','Este e-mail não está cadastrado como gestor. Peça a um gestor para incluí-lo na aba Gestores.');return}
+  gestor=r.data;iniciarAdm();show('adm');render()}
+ catch(x){if(!silencioso)err('#lErr','Erro ao entrar: '+x.message)}finally{entrando=false}}
+$('#login').onsubmit=async e=>{e.preventDefault();err('#lErr');$('#lMsg').textContent='';const email=lEmail(),senha=$('#lSenha').value;
+ if(!emailOk(email))return err('#lErr','Informe um e-mail válido.');$('#lBtn').disabled=true;
+ try{const r=await sb.auth.signInWithPassword({email,password:senha});
+  if(r.error)return err('#lErr',/confirm/i.test(r.error.message)?'Seu e-mail ainda não foi confirmado. Abra o link que enviamos para a sua caixa de entrada.':/invalid/i.test(r.error.message)?'E-mail ou senha incorretos.':'Erro: '+r.error.message);
+  await entrarGestor(false)}
+ catch(x){err('#lErr','Erro: '+x.message)}finally{$('#lBtn').disabled=false}};
+$('#lPrimeiro').onclick=async()=>{err('#lErr');$('#lMsg').textContent='';const email=lEmail(),senha=$('#lSenha').value;
+ if(!emailOk(email))return err('#lErr','Informe seu e-mail (o mesmo cadastrado na aba Gestores).');
+ if(senha.length<8)return err('#lErr','Digite no campo Senha a senha que você quer criar (mínimo 8 caracteres).');
+ try{const r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:URL_APP}});if(r.error)return err('#lErr','Erro: '+r.error.message);
+  if(r.data.session)return entrarGestor(false);
+  if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)return err('#lErr','Este e-mail já tem senha. Use Entrar ou “Esqueci minha senha”.');
+  $('#lMsg').textContent=`Enviamos um link de confirmação para ${email}. Abra o e-mail, toque no link e depois entre aqui com sua senha.`}
+ catch(x){err('#lErr','Erro: '+x.message)}};
+$('#lEsqueci').onclick=async()=>{err('#lErr');$('#lMsg').textContent='';const email=lEmail();if(!emailOk(email))return err('#lErr','Digite seu e-mail no campo acima e toque de novo em “Esqueci minha senha”.');
+ try{const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:URL_APP});if(r.error)return err('#lErr','Erro: '+r.error.message);
+  $('#lMsg').textContent='Se este e-mail tiver acesso, chegará um link para criar uma nova senha. Abra o link neste aparelho.'}
+ catch(x){err('#lErr','Erro: '+x.message)}};
+function novaSenha(){$('#dlgOk').textContent='Salvar';dlg('Criar nova senha','<label for="ns1">Nova senha (mínimo 8 caracteres)</label><input id="ns1" type="password" required autocomplete="new-password"><label for="ns2">Repita a nova senha</label><input id="ns2" type="password" required autocomplete="new-password">',async()=>{
+ const a=$('#ns1').value;if(a.length<8)throw new Error('Use pelo menos 8 caracteres.');if(a!==$('#ns2').value)throw new Error('As senhas não conferem.');
+ const r=await sb.auth.updateUser({password:a});if(r.error)throw new Error(r.error.message);recuperando=false;if(gestor)setTimeout(()=>alert('Senha alterada.'),50);else setTimeout(()=>entrarGestor(false),0)})}
+$('#hdrBtn').onclick=()=>sairAdm();
+$('#gSenha').onclick=()=>{novaSenha();$('#dlgT').textContent='Trocar minha senha'};
 
 // ---------- gerência ----------
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;aba=b.dataset.t;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('#adm > [data-v]').forEach(v=>v.classList.toggle('hide',v.dataset.v!==aba));render()};
@@ -455,7 +489,7 @@ function render(){if(!gestor)return;
  const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>(photoKind==='freelancers'?u.tipoUsuario==='freelancer-rpa':u.tipoUsuario!=='freelancer-rpa')&&[...(u.fotosRet||[]),...(u.fotos||[])].length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>({...f,exp:(u.fim||Date.now())+TTL,perm:!!u.fotosPermanentes})))});
  $('#gal').innerHTML=Object.keys(grp).sort().map(k=>{const fotosGrupo=grp[k],i=Math.min(photoIndices[k]||0,fotosGrupo.length-1),f=fotosGrupo[i],url=pub(f.id);photoIndices[k]=i;return `<div><div class="who">${esc(k)} <span class="mut">(${fotosGrupo.length} fotos)</span></div><div class="ph"><button type="button" class="btn sec photo-nav" data-photo-prev="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Foto anterior"${i===0?' disabled':''}>‹</button><a class="photo-link" href="${esc(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(url)}" alt="Foto ${i+1} de ${fotosGrupo.length}"><span>${esc(f.nome)} · ${i+1} de ${fotosGrupo.length}</span><br>${f.perm?'<b style="color:var(--ok)">📌 permanente</b>':`<b style="color:var(--bad)">expira em ${Math.max(0,Math.ceil((f.exp-Date.now())/36e5))}h</b>`}</a><button type="button" class="btn sec photo-nav" data-photo-next="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Próxima foto"${i===fotosGrupo.length-1?' disabled':''}>›</button></div></div>`}).join('')||'<p class="mut">Nenhuma foto disponível.</p>';
  renderInvAdm();renderColab();renderInd();renderJanela();
- $('#tGest').innerHTML=gestores.map(g=>`<tr><td>${esc(g.nome)}</td><td>${esc(g.matricula)}</td><td class="act">${gestores.length>1?`<button class="btn sm dan" data-xg="${esc(g.id)}">Remover</button>`:''}</td></tr>`).join('');
+ $('#tGest').innerHTML=gestores.map(g=>`<tr><td>${esc(g.nome)}${g.id===gestor.id?' <span class="mut">(você)</span>':''}</td><td>${esc(g.matricula)}</td><td>${g.email?esc(g.email):'<span class="pill p-indisponivel">sem e-mail — não consegue entrar</span>'}</td><td class="act"><button class="btn sm sec" data-eg="${esc(g.id)}">Editar</button>${g.id!==gestor.id?` <button class="btn sm dan" data-xg="${esc(g.id)}">Remover</button>`:''}</td></tr>`).join('');
 }
 
 // ---------- configurações, colaboradores, indicadores, excel ----------
@@ -465,6 +499,11 @@ const TERMO='Declaro que recebi o tablet nas condições registradas acima e me 
 const limiteH=()=>Math.max(1,Number(cfg.limiteHoras)||8);
 const atrasado=u=>u.status==='ativo'&&Date.now()-u.inicio>limiteH()*36e5;
 const salvarCfg=async o=>{cfg={...cfg,...o};await db.collection('config').doc('geral').set(cfg)};
+// Matrículas removidas/corrigidas pela gerência: o cadastro automático e a sincronização não as recriam
+const ignorados=()=>new Set((cfg.colabIgnorar||[]).map(normMat).filter(Boolean));
+const ignorarMat=async(lista,on)=>{if(cfgErro)return;const s=ignorados();let mudou=false;
+ [].concat(lista).map(normMat).filter(Boolean).forEach(m=>{if(on&&!s.has(m)){s.add(m);mudou=true}else if(!on&&s.has(m)){s.delete(m);mudou=true}});
+ if(mudou)await salvarCfg({colabIgnorar:[...s]})};
 $('#cfgHorasF').onsubmit=async e=>{e.preventDefault();const h=Math.round(Number($('#cfgHoras').value));if(!(h>=1&&h<=72))return;try{await salvarCfg({limiteHoras:h});$('#cfgHoras').blur()}catch(x){alert('Não foi possível salvar: '+x.message)}};
 $('#cfgExigir').onchange=async e=>{err('#cfgMsg');if(e.target.checked&&!colabs.length){e.target.checked=false;return err('#cfgMsg','Cadastre ou importe os colaboradores antes de ligar esta regra.')}try{await salvarCfg({exigirCadastro:e.target.checked})}catch(x){e.target.checked=!e.target.checked;err('#cfgMsg','Erro: '+x.message)}};
 function renderColab(){$('#cfgSetup').classList.toggle('hide',!cfgErro);$('#cfgSetupErr').textContent=cfgErro?'Mensagem do Supabase: '+cfgErro:'';
@@ -473,28 +512,41 @@ function renderColab(){$('#cfgSetup').classList.toggle('hide',!cfgErro);$('#cfgS
  $('#tColab').innerHTML=lst.slice(0,300).map(c=>`<tr><td>${esc(c.matricula)}</td><td>${esc(c.nome)}${c.origem==='auto'?' <span class="pill p-em_uso" title="Cadastrado automaticamente pela retirada">auto</span>':''}</td><td class="n">${usos.filter(u=>sameMat(u.matricula,c.matricula)).length}</td><td class="act"><button class="btn sm sec" data-ec="${esc(c.id)}">Editar</button> <button class="btn sm dan" data-xc="${esc(c.id)}">Remover</button></td></tr>`).join('')+(lst.length>300?'<tr><td colspan="4" class="mut">Mostrando 300 — use a busca para encontrar os demais.</td></tr>':'')||'<tr><td colspan="4" class="mut">Nenhum colaborador cadastrado.</td></tr>'}
 $('#cBusca').oninput=()=>renderColab();
 const cid=m=>'c'+normMat(m).replace(/\W/g,'');
-$('#cForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#cMat').value),n=cap($('#cNome').value);if(!m||!n)return;try{await db.collection('colaboradores').doc(cid(m)).set({matricula:m,nome:n});e.target.reset();$('#cMat').focus()}catch(x){alert('Erro: '+x.message)}};
+$('#cForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#cMat').value),n=cap($('#cNome').value);if(!m||!n)return;
+ const outro=colabs.find(x=>sameMat(x.matricula,m)&&x.id!==cid(m));if(outro)return alert('A matrícula '+m+' já está cadastrada para '+outro.nome+'. Use Editar na lista.');
+ try{await db.collection('colaboradores').doc(cid(m)).set({matricula:m,nome:n,origem:'gestor',criadoEm:Date.now()});await ignorarMat(m,false).catch(()=>{});e.target.reset();$('#cMat').focus()}catch(x){alert('Erro: '+x.message)}};
 $('#cImpBtn').onclick=async()=>{const linhas=$('#cImp').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),ok=[],ruins=[];
  for(const l of linhas){const p=l.split(/\t|;|,/).map(x=>x.trim()).filter(Boolean);let m=p.find(x=>/^[\d.\-\s]+$/.test(x)),n=p.find(x=>x!==m&&/[a-zà-ú]/i.test(x));if(m&&n&&normMat(m))ok.push({id:cid(m),data:{matricula:normMat(m),nome:cap(n)}});else ruins.push(l)}
  if(!ok.length)return $('#cImpMsg').textContent='Nenhuma linha válida. Cada linha precisa ter matrícula e nome.';
  const uniq=[...new Map(ok.map(o=>[o.id,o])).values()];$('#cImpBtn').disabled=true;
  try{for(let i=0;i<uniq.length;i+=500){$('#cImpMsg').textContent=`Importando ${Math.min(i+500,uniq.length)} de ${uniq.length}…`;chk_(await sb.from('colaboradores').upsert(uniq.slice(i,i+500)))}
-  refresh('colaboradores');$('#cImp').value='';$('#cImpMsg').textContent=`✓ ${uniq.length} colaborador(es) importado(s).`+(ruins.length?` ${ruins.length} linha(s) ignorada(s): ${ruins.slice(0,3).join(' | ')}${ruins.length>3?'…':''}`:'')}
+  refresh('colaboradores');await ignorarMat(uniq.map(o=>o.data.matricula),false).catch(()=>{});$('#cImp').value='';$('#cImpMsg').textContent=`✓ ${uniq.length} colaborador(es) importado(s).`+(ruins.length?` ${ruins.length} linha(s) ignorada(s): ${ruins.slice(0,3).join(' | ')}${ruins.length>3?'…':''}`:'')}
  catch(x){$('#cImpMsg').textContent='Erro: '+x.message}$('#cImpBtn').disabled=false};
-async function autoCadastro(mat,nome){try{const m=normMat(mat);if(!m||!nome||cfgErro||colabs.some(c=>sameMat(c.matricula,m)))return;
- chk_(await sb.from('colaboradores').upsert({id:cid(m),data:{matricula:m,nome:cap(nome),origem:'auto',criadoEm:Date.now()}},{onConflict:'id',ignoreDuplicates:true}));refresh('colaboradores')}catch(x){}}
+// (o cadastro automático na retirada agora é feito pelo próprio Supabase, na função pub_retirar)
 let sincronizando=false;
 async function sincronizarColabs(manual){if(sincronizando||!gestor)return;if(cfgErro){if(manual)$('#cSyncMsg').textContent='Rode antes o comando do Supabase indicado acima.';return}
  sincronizando=true;if(manual)$('#cSyncMsg').textContent='Conferindo o histórico…';
- try{const r=chk_(await sb.from('usos').select('data')),mapa=new Map();
-  r.data.map(x=>x.data).filter(u=>u&&u.tipoUsuario!=='freelancer-rpa'&&normMat(u.matricula)&&String(u.nome||'').trim()).sort((a,b)=>(a.inicio||0)-(b.inicio||0))
+ try{const r=chk_(await sb.from('usos').select('data')),mapa=new Map(),ign=ignorados();
+  r.data.map(x=>x.data).filter(u=>u&&u.tipoUsuario!=='freelancer-rpa'&&normMat(u.matricula)&&!ign.has(normMat(u.matricula))&&String(u.nome||'').trim()).sort((a,b)=>(a.inicio||0)-(b.inicio||0))
    .forEach(u=>mapa.set(cid(u.matricula),{id:cid(u.matricula),data:{matricula:normMat(u.matricula),nome:cap((u.nome+' '+(u.sobrenome||'')).trim()),origem:'auto',criadoEm:Date.now()}}));
   const ja=new Set(colabs.map(c=>c.id)),novos=[...mapa.values()].filter(o=>!ja.has(o.id)&&!colabs.some(c=>sameMat(c.matricula,o.data.matricula)));
   for(let i=0;i<novos.length;i+=500)chk_(await sb.from('colaboradores').upsert(novos.slice(i,i+500),{onConflict:'id',ignoreDuplicates:true}));
   if(novos.length)refresh('colaboradores');if(manual)$('#cSyncMsg').textContent=novos.length?`✓ ${novos.length} colaborador(es) cadastrado(s) a partir do histórico.`:'✓ Tudo em dia: todos que já retiraram tablet estão cadastrados.'}
  catch(x){if(manual)$('#cSyncMsg').textContent='Erro: '+x.message}finally{sincronizando=false}}
 $('#cSync').onclick=()=>sincronizarColabs(true);
-function editColab(c){$('#dlgOk').textContent='Salvar';dlg('Editar colaborador',`<label for="zM">Matrícula</label><input id="zM" value="${esc(c.matricula)}" disabled><label for="zN">Nome</label><input id="zN" required value="${esc(c.nome)}">`,async()=>{await db.collection('colaboradores').doc(c.id).update({nome:cap($('#zN').value)})})}
+function editColab(c){if(!c){refresh('colaboradores');return alert('Este colaborador não foi encontrado (a lista pode ter mudado). Tente de novo.')}
+ $('#dlgOk').textContent='Salvar';
+ dlg('Editar colaborador',`${c.origem==='auto'?'<p class="mut">Cadastrado automaticamente na retirada, com os dados digitados pelo próprio colaborador. Confira a matrícula e o nome.</p>':''}<label for="zM">Matrícula</label><input id="zM" required inputmode="numeric" autocomplete="off" value="${esc(c.matricula)}"><label for="zN">Nome</label><input id="zN" required value="${esc(c.nome)}"><label class="termo" for="zH" style="margin-top:14px"><input type="checkbox" id="zH" checked><span>Se a matrícula mudar, corrigir também os registros de uso desta pessoa (histórico, indicadores e Excel)</span></label>`,async()=>{
+  const m=normMat($('#zM').value),n=cap($('#zN').value);if(!m)throw new Error('Informe a matrícula.');if(!n)throw new Error('Informe o nome.');
+  const novoId=cid(m),dup=colabs.find(x=>x.id!==c.id&&(x.id===novoId||sameMat(x.matricula,m)));if(dup)throw new Error(`A matrícula ${m} já está cadastrada para ${dup.nome}.`);
+  const r=chk_(await sb.from('colaboradores').select('data').eq('id',c.id).maybeSingle()),base=(r.data&&r.data.data)||{matricula:c.matricula,nome:c.nome,origem:c.origem,criadoEm:c.criadoEm};
+  chk_(await sb.from('colaboradores').upsert({id:novoId,data:{...base,matricula:m,nome:n,origem:'gestor',origemInicial:base.origemInicial||base.origem||'gestor',editadoEm:Date.now(),editadoPor:gestor?.nome||''}}));
+  if(novoId!==c.id)chk_(await sb.from('colaboradores').delete().eq('id',c.id));
+  refresh('colaboradores');
+  if(!sameMat(m,c.matricula))await ignorarMat(c.matricula,true).catch(()=>{});await ignorarMat(m,false).catch(()=>{});
+  if(!sameMat(m,c.matricula)&&$('#zH').checked){let n2;try{const h=await sb.rpc('ger_trocar_matricula',{p_antiga:c.matricula,p_nova:m});if(h.error)throw new Error(h.error.message);n2=h.data}
+   catch(x){throw new Error('O cadastro foi corrigido, mas o histórico não: '+x.message+' — abra Editar de novo e salve para tentar outra vez.')}
+   refresh('usos');if(n2)setTimeout(()=>alert(`${n2} registro(s) de uso passaram da matrícula ${normMat(c.matricula)} para ${m}.`),50)}})}
 
 // janela de dados
 function renderJanela(){$('#uJanela').innerHTML=JANELA?`Mostrando os últimos ${JANELA} dias (mais os tablets em uso). <button type="button" class="btn sm sec" id="uTudo">Carregar histórico completo</button>`:'Mostrando o histórico completo.'}
@@ -541,48 +593,50 @@ const invTabs=inv=>inv.status==='aberto'?tablets.map(t=>({id:t.id,codigo:t.codig
 const invCont=inv=>{const c={ok:0,avaria:0,nao_localizado:0,pendente:0};invTabs(inv).forEach(t=>c[invRes(inv.itens?.[t.id])]++);return c};
 const invNok=it=>it?.chk?ITENS.filter((x,i)=>it.chk[i]==='nok').join(', ')||'Nenhum':'—';
 const stampAgora=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`};
-function renderInvPub(){const a=invAberto();$('#goInv').classList.toggle('hide',!a);
- if(!$('#pInvLista').classList.contains('hide'))listaInv()}
-$('#goInv').onclick=()=>{const a=invAberto();if(!a)return;$('#pInvLogin').reset();err('#iErr0');$('#iResp').textContent='Responsável: '+a.responsavel+'. Informe sua matrícula para começar.';pv('pInvLogin')};
-$('#pInvLogin').onsubmit=e=>{e.preventDefault();const a=invAberto(),m=normMat($('#iMat').value);if(!a)return err('#iErr0','Não há inventário em andamento.');
- if(!sameMat(m,a.matResp)&&!gestores.some(g=>sameMat(g.matricula,m)))return err('#iErr0','Matrícula não autorizada para este inventário.');invMat=m;$('#iBusca').value='';invFiltro='todos';listaInv()};
-$('#iSair').addEventListener('click',()=>{invMat=''});
-function listaInv(){const a=invAberto();if(!a||!invMat){pv('pHome');return}
- const c=invCont(a),tot=tablets.length,feitos=tot-c.pendente;
+// Inventário na página pública: dados vêm da função pub_inv (só para o responsável ou gestor, pela matrícula)
+let invPub=null;
+function renderInvPub(){$('#goInv').classList.toggle('hide',!pubInv);if(invMat&&!$('#pInvLista').classList.contains('hide'))atualizarInvPub()}
+async function atualizarInvPub(){try{const r=await sb.rpc('pub_inv',{p_mat:invMat});if(r.error){if(/encerr|não há|autoriz/i.test(r.error.message)){invMat='';invPub=null;if(!$('#pInvLista').classList.contains('hide'))pv('pHome')}return}
+ invPub=r.data;if(!$('#pInvLista').classList.contains('hide'))listaInv()}catch(x){}}
+$('#goInv').onclick=()=>{if(!pubInv)return;$('#pInvLogin').reset();err('#iErr0');$('#iResp').textContent='Responsável: '+pubInv.responsavel+'. Informe sua matrícula para começar.';pv('pInvLogin')};
+$('#pInvLogin').onsubmit=async e=>{e.preventDefault();const m=normMat($('#iMat').value);if(!m)return err('#iErr0','Informe sua matrícula.');
+ try{const r=await sb.rpc('pub_inv',{p_mat:m});if(r.error)return err('#iErr0',r.error.message);invMat=m;invPub=r.data;$('#iBusca').value='';invFiltro='todos';listaInv()}catch(x){err('#iErr0','Erro: '+x.message)}};
+$('#iSair').addEventListener('click',()=>{invMat='';invPub=null});
+function listaInv(){const a=invPub;if(!a||!invMat){pv('pHome');return}
+ const ts=ordTab([...(a.tabletsSnap||[])]),c=invCont(a),tot=ts.length,feitos=tot-c.pendente;
  $('#iProg').textContent=`${feitos} de ${tot} tablets validados · ${c.ok} OK · ${c.avaria} com avaria · ${c.nao_localizado} não localizados`;
  $('#iBar').innerHTML=[['ok','var(--ok)'],['avaria','var(--warn)'],['nao_localizado','var(--bad)']].map(([k,col])=>`<i style="width:${tot?c[k]/tot*100:0}%;background:${col}"></i>`).join('');
  const q=$('#iBusca').value.trim().toLowerCase();
- const ord=[...tablets].filter(t=>invBate(t,q)&&(invFiltro==='todos'||(invFiltro==='pendentes')===!a.itens?.[t.id])).sort((x,y)=>{const ex=q&&semZeros(x.codigo)===semZeros(q)?0:1,ey=q&&semZeros(y.codigo)===semZeros(q)?0:1;return ex-ey||(a.itens?.[x.id]?1:0)-(a.itens?.[y.id]?1:0)});invVisiveis=ord;
+ const ord=ts.filter(t=>invBate(t,q)&&(invFiltro==='todos'||(invFiltro==='pendentes')===!a.itens?.[t.id])).sort((x,y)=>{const ex=q&&semZeros(x.codigo)===semZeros(q)?0:1,ey=q&&semZeros(y.codigo)===semZeros(q)?0:1;return ex-ey||(a.itens?.[x.id]?1:0)-(a.itens?.[y.id]?1:0)});invVisiveis=ord;
  $$('#iFiltro button').forEach(b=>b.classList.toggle('on',b.dataset.if===invFiltro));
  $('#iDica').textContent=q?(ord.length?`${ord.length} resultado(s) para “${q}”.${ord.length===1?' Toque em Ir/Enter para abrir.':''}`:`Nenhum tablet encontrado para “${q}”. Confira o código na etiqueta.`):'Toque em um tablet para validar. Os pendentes aparecem primeiro.';
- $('#iLista').innerHTML=ord.map(t=>{const u=usos.find(u=>u.status==='ativo'&&u.tabletId===t.id);return `<button type="button" class="invItem" data-invtab="${esc(t.id)}"><span><b>Tablet ${esc(t.codigo)}</b><small>${esc(t.modelo||'')}${u?' · em uso por '+esc(u.nome):''}</small></span>${invPill(invRes(a.itens?.[t.id]))}</button>`}).join('')||(q||invFiltro!=='todos'?'':'<p class="mut">Nenhum tablet cadastrado.</p>');
+ $('#iLista').innerHTML=ord.map(t=>`<button type="button" class="invItem" data-invtab="${esc(t.id)}"><span><b>Tablet ${esc(t.codigo)}</b><small>${esc(t.modelo||'')}${t.emUsoPor?' · em uso por '+esc(t.emUsoPor):''}</small></span>${invPill(invRes(a.itens?.[t.id]))}</button>`).join('')||(q||invFiltro!=='todos'?'':'<p class="mut">Nenhum tablet cadastrado.</p>');
  if($('#pInvLista').classList.contains('hide')){pv('pInvLista');setTimeout(()=>$('#iBusca').focus(),50)}}
 $('#iBusca').oninput=()=>listaInv();
 $('#iBusca').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const q=$('#iBusca').value.trim().toLowerCase();if(!q)return;
  const exato=invVisiveis.filter(t=>semZeros(t.codigo)===semZeros(q));const alvo=exato.length===1?exato[0]:invVisiveis.length===1?invVisiveis[0]:null;if(alvo)abrirInvTab(alvo.id)};
 $('#iFiltro').onclick=e=>{const b=e.target.closest('[data-if]');if(!b)return;invFiltro=b.dataset.if;listaInv()};
 $('#iLista').onclick=e=>{const b=e.target.closest('[data-invtab]');if(b)abrirInvTab(b.dataset.invtab)};
-function abrirInvTab(id){const a=invAberto();invTab=tablets.find(t=>t.id===id);if(!a||!invTab)return;const prev=a.itens?.[id],u=usos.find(u=>u.status==='ativo'&&u.tabletId===id);
+function abrirInvTab(id){const a=invPub;invTab=(a?.tabletsSnap||[]).find(t=>t.id===id);if(!a||!invTab)return;const prev=a.itens?.[id];
  $('#fInv').reset();$('#iTit').textContent='Tablet '+invTab.codigo;
- $('#iInfo').textContent=[invTab.modelo,'Status no sistema: '+(ST[invTab.status]||invTab.status),u?'Em uso por '+u.nome+' ('+u.matricula+')':'',prev?'Já validado em '+fmtH(prev.data)+' — salvar de novo substitui a validação anterior.':''].filter(Boolean).join(' · ');
+ $('#iInfo').textContent=[invTab.modelo,'Status no sistema: '+(ST[invTab.status]||invTab.status),invTab.emUsoPor?'Em uso por '+invTab.emUsoPor:'',prev?'Já validado em '+fmtH(prev.data)+' — salvar de novo substitui a validação anterior.':''].filter(Boolean).join(' · ');
  $$('#iLoc button,#iChip button').forEach(b=>b.classList.remove('on'));chk($('#iChk'));fotosInv=[];$('#iThumbs').innerHTML='';$('#iDet').classList.add('hide');
  $('#iObsL').textContent='Observações (opcional)';err('#iErr');pv('fInv')}
 $('#iLoc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const sim=b.dataset.v==='sim';$('#iDet').classList.toggle('hide',!sim);$('#iObsL').textContent=sim?'Observações (opcional)':'Onde procurou / o que aconteceu — obrigatório'});
 $('#iVoltar').onclick=()=>listaInv();
 $('#iFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotosInv.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#iThumbs').append(i)}catch(x){err('#iErr',x.message)}}e.target.value=''};
-$('#fInv').onsubmit=async e=>{e.preventDefault();const a=invAberto(),t=invTab;if(!a||!t)return err('#iErr','O inventário foi encerrado pela gerência.');
+$('#fInv').onsubmit=async e=>{e.preventDefault();const a=invPub,t=invTab;if(!a||!t)return err('#iErr','O inventário foi encerrado pela gerência.');
  const loc=$('#iLoc .on')?.dataset.v,obs=$('#iObs').value.trim();if(!loc)return err('#iErr','Informe se o tablet foi localizado.');
  let c=null,chip=null;if(loc==='sim'){c=readChk($('#iChk'));if(c.includes(null))return err('#iErr','Marque todos os itens do checklist.');chip=$('#iChip .on')?.dataset.v;if(!chip)return err('#iErr','Informe se o tablet está com chip.');if(fotosInv.length<2)return err('#iErr','Anexe pelo menos 2 fotos (frente e verso).')}
  else if(!obs)return err('#iErr','Descreva onde procurou ou o que aconteceu.');
  $('#iBtn').disabled=true;const lista=[];try{const st=stampAgora(),cod=String(t.codigo).replace(/[^\w]/g,'');
-  if(loc==='sim')for(let i=0;i<fotosInv.length;i++){err('#iErr',`Enviando foto ${i+1} de ${fotosInv.length}…`);const nome=`inv_tab${cod}_${st}_${i+1}.jpg`,path=`inventario/${a.id}/${nome}`;
-   chk_(await sb.storage.from('fotos').upload(path,new File([fotosInv[i]],nome,{type:'image/jpeg'}),{contentType:'image/jpeg',upsert:true}));lista.push({id:path,nome})}
-  const item={localizado:loc==='sim',chk:c,chip,fotos:lista,obs,data:Date.now(),por:invMat};
-  const r=chk_(await sb.from('inventarios').select('data').eq('id',a.id).single()),d=r.data.data;if(d.status!=='aberto')throw new Error('Este inventário já foi encerrado pela gerência.');
-  const antigas=d.itens?.[t.id]?.fotos||[];d.itens={...(d.itens||{}),[t.id]:item};chk_(await sb.from('inventarios').update({data:d}).eq('id',a.id));
-  if(antigas.length)sb.storage.from('fotos').remove(antigas.map(f=>f.id)).catch(()=>{});
-  a.itens=d.itens;err('#iErr');refresh('inventarios');$('#iBusca').value='';listaInv();setTimeout(()=>$('#iBusca').focus(),50)}
- catch(x){if(lista.length)sb.storage.from('fotos').remove(lista.map(f=>f.id)).catch(()=>{});err('#iErr','Erro ao salvar: '+x.message)}$('#iBtn').disabled=false};
+  if(loc==='sim')for(let i=0;i<fotosInv.length;i++){err('#iErr',`Enviando foto ${i+1} de ${fotosInv.length}…`);const nome=`inv_tab${cod}_${st}_${i+1}.jpg`;
+   const up=await ASSETS.upload(new File([fotosInv[i]],nome,{type:'image/jpeg'}),`inventario/${a.id}`);lista.push({id:up.id,nome})}
+  // O servidor confere a matrícula e se o inventário ainda está aberto; fotos substituídas são apagadas pela gerência ao encerrar
+  const r=await sb.rpc('pub_inv_validar',{p_mat:invMat,p_inv:a.id,p_tab:t.id,p_item:{localizado:loc==='sim',chk:c,chip,fotos:lista,obs}});
+  if(r.error)throw new Error(r.error.message);invPub=r.data;
+  err('#iErr');$('#iBusca').value='';listaInv();setTimeout(()=>$('#iBusca').focus(),50)}
+ catch(x){err('#iErr','Erro ao salvar: '+x.message)}$('#iBtn').disabled=false};
 
 // gerência: inventário
 const invRowsHtml=inv=>invTabs(inv).map(t=>{const it=inv.itens?.[t.id],r=invRes(it);return `<tr><td><b>${esc(t.codigo)}</b>${t.modelo?'<br><span class="mut">'+esc(t.modelo)+'</span>':''}</td><td>${invPill(r)}</td><td>${esc(invNok(it))}</td><td>${it?.chip==='sim'?'Com chip':it?.chip==='nao'?'Sem chip':'—'}</td><td>${esc(it?.obs||'')}</td><td class="n">${it?.fotos?.length?`<button class="btn sm sec" data-invfotos="${esc(inv.id)}|${esc(t.id)}">Ver ${it.fotos.length}</button>`:'0'}</td><td>${it?fmtH(it.data):'—'}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nenhum tablet.</td></tr>';
@@ -604,11 +658,12 @@ function encerrarInv(){const a=invAberto();if(!a)return;const c=invCont(a);
  $('#dlgOk').textContent='Salvar';dlg('Encerrar inventário?',`<p class="mut">${c.pendente?`<b style="color:var(--bad)">Ainda há ${c.pendente} tablet(s) pendente(s)</b> — eles ficarão registrados como não verificados.<br>`:''}Resultado: ${c.ok} OK · ${c.avaria} com avaria · ${c.nao_localizado} não localizados. As fotos do inventário ficam guardadas permanentemente.</p>
  <label style="display:flex;gap:10px;align-items:center;font-weight:700;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--soft);cursor:pointer"><input type="checkbox" id="invAtu" checked style="width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--or)">Marcar como Indisponível os tablets com avaria ou não localizados (exceto os que estão em uso)</label>`,async()=>{
   const atu=$('#invAtu').checked,quando=new Date().toLocaleDateString('pt-BR');
-  await db.collection('inventarios').doc(a.id).update({status:'concluido',fim:Date.now(),encerradoPor:gestor.nome,tabletsSnap:invTabs(a)});
+  const orf=(a.fotosOrfas||[]).map(f=>f.id).filter(Boolean);if(orf.length){try{await sb.storage.from('fotos').remove(orf)}catch{}}
+  await db.collection('inventarios').doc(a.id).update({status:'concluido',fim:Date.now(),encerradoPor:gestor.nome,tabletsSnap:invTabs(a),fotosOrfas:[]});
   if(atu)for(const t of tablets){const it=a.itens?.[t.id],r=invRes(it);if((r==='avaria'||r==='nao_localizado')&&t.status!=='em_uso')
    await db.collection('tablets').doc(t.id).update({status:'indisponivel',obs:`Inventário ${quando}: `+(r==='nao_localizado'?'não localizado':'avaria nos itens: '+invNok(it))+(it.obs?' — '+it.obs:'')})}});$('#dlgOk').textContent='Encerrar'}
 function cancelarInv(){const a=invAberto();if(!a)return;confirmar('Cancelar o inventário em andamento? As validações e fotos dele serão apagadas.',async()=>{
- const fs=Object.values(a.itens||{}).flatMap(it=>(it.fotos||[]).map(f=>f.id));if(fs.length){try{await sb.storage.from('fotos').remove(fs)}catch{}}await db.collection('inventarios').doc(a.id).delete()})}
+ const fs=[...Object.values(a.itens||{}).flatMap(it=>(it.fotos||[]).map(f=>f.id)),...(a.fotosOrfas||[]).map(f=>f.id)].filter(Boolean);if(fs.length){try{await sb.storage.from('fotos').remove(fs)}catch{}}await db.collection('inventarios').doc(a.id).delete()})}
 function invFotos(invId,tid){const inv=invs.find(i=>i.id===invId),it=inv?.itens?.[tid],t=invTabs(inv||{}).find(x=>x.id===tid);if(!it)return;
  dlg('Fotos · Tablet '+(t?.codigo||''),`<div class="thumbs">${(it.fotos||[]).map(f=>`<a href="${esc(pub(f.id))}" target="_blank" rel="noopener"><img src="${esc(pub(f.id))}" alt="${esc(f.nome)}"></a>`).join('')}</div>${it.obs?'<p class="mut">'+esc(it.obs)+'</p>':''}`,async()=>{});$('#dlgOk').textContent='Fechar'}
 function invVer(id){const inv=invs.find(i=>i.id===id);if(!inv)return;
@@ -637,19 +692,22 @@ function editUso(u){$('#dlgOk').textContent='Salvar';const dt=ms=>ms?new Date(ms
  <p class="mut">Chip na retirada: ${u.chip==='sim'?'Sim':u.chip==='nao'?'Não':'—'}<br>Retirada: ${u.chkRet?ITENS.map((x,i)=>esc(x)+': '+(u.chkRet[i]==='ok'?'OK':'Avaria')).join(' · '):'—'}<br>Termo de responsabilidade: ${u.termoAceito?'aceito em '+fmtH(u.termoEm):'não registrado'}<br>Devolução: ${u.chkDev?ITENS.map((x,i)=>esc(x)+': '+(u.chkDev[i]==='ok'?'OK':'Avaria')).join(' · '):'em uso'}</p>${(()=>{const fs=[...(u.fotosRet||[]),...(u.fotos||[])];if(!fs.length)return u.fotosExcluidas?`<p class="mut">As ${u.fotosExcluidas} fotos deste registro já foram excluídas pelo prazo de 25h e não podem ser recuperadas.</p>`:'<p class="mut">Sem fotos neste registro.</p>';
   return `<label>Fotos (${fs.length})</label><div class="thumbs">${fs.map(f=>`<a href="${esc(pub(f.id))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(pub(f.id))}" alt="${esc(f.nome)}"></a>`).join('')}</div>
   <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin-top:14px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--soft);cursor:pointer"><input type="checkbox" id="yP" style="width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--or)"${u.fotosPermanentes?' checked':''}>Manter fotos permanentemente (não excluir após 25h)</label>`})()}`,async()=>{
- const ini=new Date($('#yI').value).getTime(),fim=$('#yF').value?new Date($('#yF').value).getTime():null;if(fim&&fim<ini)throw new Error('Devolução antes da retirada.');
+ const ini=new Date($('#yI').value).getTime(),fim=$('#yF').value?new Date($('#yF').value).getTime():null;if(!Number.isFinite(ini))throw new Error('Informe a data e hora da retirada.');if(fim&&fim<ini)throw new Error('Devolução antes da retirada.');
  const patch={nome:$('#yN').value.trim(),sobrenome:$('#yS').value.trim(),matricula:normMat($('#yM').value),inicio:ini,fim,duracao:fim?fim-ini:null,obsDev:$('#yO').value.trim(),obsRet:''};if($('#yP'))patch.fotosPermanentes=$('#yP').checked;
  if(fim&&u.status==='ativo'){patch.status='concluido';await db.collection('tablets').doc(u.tabletId).update({status:'disponivel',usoAtual:null})}
  await db.collection('usos').doc(u.id).update(patch)})}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!gestor)return;const d=b.dataset;
  if(d.photoPrev||d.photoNext){const key=d.photoPrev||d.photoNext,delta=d.photoNext?1:-1;photoIndices[key]=Math.max(0,Math.min((photoIndices[key]||0)+delta,Number(b.dataset.photoCount)-1));render()}
  if(b.id==='tNovo')editTab(null);
- if(d.et)editTab(tablets.find(t=>t.id===d.et));
- if(d.xt){const t=tablets.find(x=>x.id===d.xt);confirmar('Excluir tablet '+t.codigo+'?',()=>db.collection('tablets').doc(t.id).delete())}
- if(d.lib){const t=tablets.find(x=>x.id===d.lib),liberar=()=>db.collection('tablets').doc(d.lib).update({status:'disponivel',usoAtual:null,obs:''});
+ const sumiu=()=>alert('Este registro não foi encontrado (a lista pode ter mudado em outro aparelho). Tente de novo.');
+ if(d.et){const t=tablets.find(t=>t.id===d.et);t?editTab(t):sumiu()}
+ if(d.xt){const t=tablets.find(x=>x.id===d.xt);if(!t)return sumiu();if(t.status==='em_uso'&&!semUsoAtivo(t))return alert('O tablet '+t.codigo+' está em uso. Registre a devolução antes de excluir.');confirmar('Excluir tablet '+t.codigo+'?',()=>db.collection('tablets').doc(t.id).delete())}
+ if(d.lib){const t=tablets.find(x=>x.id===d.lib);if(!t)return sumiu();const liberar=()=>db.collection('tablets').doc(d.lib).update({status:'disponivel',usoAtual:null,obs:''});
   if(semUsoAtivo(t))confirmar('Este tablet está marcado como em uso, mas não há retirada ativa registrada. Liberar?',liberar);else liberar()}
- if(d.eu)editUso(usos.find(u=>u.id===d.eu));
- if(d.xu){const u=usos.find(x=>x.id===d.xu);confirmar('Excluir registro de '+u.nome+'?',async()=>{if(u.status==='ativo')await db.collection('tablets').doc(u.tabletId).update({status:'disponivel',usoAtual:null});await db.collection('usos').doc(u.id).delete()})}
+ if(d.eu){const u=usos.find(u=>u.id===d.eu);u?editUso(u):sumiu()}
+ if(d.xu){const u=usos.find(x=>x.id===d.xu);if(!u)return sumiu();const fs=[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>f.id).filter(Boolean);
+  confirmar('Excluir registro de '+u.nome+'?'+(fs.length?` As ${fs.length} foto(s) dele também serão apagadas.`:''),async()=>{if(u.status==='ativo')await db.collection('tablets').doc(u.tabletId).update({status:'disponivel',usoAtual:null});await db.collection('usos').doc(u.id).delete();
+  if(fs.length){try{chk_(await sb.storage.from('fotos').remove(fs))}catch(x){setTimeout(()=>alert('O registro foi excluído, mas as fotos não puderam ser apagadas: '+x.message),50)}}})}
  if(b.id==='invFim')encerrarInv();
  if(b.id==='invCancel')cancelarInv();
  if(b.id==='invCsvAtual'&&invAberto())invCsv(invAberto(),b);
@@ -657,10 +715,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.invver)invVer(d.invver);
  if(d.invfotos){const[x,y]=d.invfotos.split('|');invFotos(x,y)}
  if(d.ec)editColab(colabs.find(c=>c.id===d.ec));
- if(d.xc){const c=colabs.find(x=>x.id===d.xc);confirmar('Remover '+c.nome+' do cadastro?',()=>db.collection('colaboradores').doc(c.id).delete())}
- if(d.xg)confirmar('Remover gestor?',()=>db.collection('gestores').doc(d.xg).delete());
+ if(d.xc){const c=colabs.find(x=>x.id===d.xc);if(!c)return sumiu();confirmar('Remover '+c.nome+' do cadastro?',async()=>{await db.collection('colaboradores').doc(c.id).delete();await ignorarMat(c.matricula,true).catch(()=>{})})}
+ if(d.eg){const g=gestores.find(x=>x.id===d.eg);g?editGestor(g):sumiu()}
+ if(d.xg){if(d.xg===gestor.id)return alert('Você não pode remover o seu próprio acesso.');confirmar('Remover gestor?',()=>db.collection('gestores').doc(d.xg).delete())}
 });
-$('#gForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#gMat').value);if(!m)return;await db.collection('gestores').doc('g'+m.replace(/\W/g,'')).set({nome:cap($('#gNome').value),matricula:m});e.target.reset()};
+$('#gForm').onsubmit=async e=>{e.preventDefault();const m=normMat($('#gMat').value),email=$('#gEmail').value.trim().toLowerCase();if(!m)return;if(!emailOk(email))return alert('Informe um e-mail válido.');
+ if(gestores.some(g=>String(g.email||'').toLowerCase()===email))return alert('Este e-mail já é de outro gestor.');
+ try{await db.collection('gestores').doc('g'+m.replace(/\W/g,'')).set({nome:cap($('#gNome').value),matricula:m,email});e.target.reset();alert('Gestor incluído. Peça para a pessoa abrir Acesso gerência › “Primeiro acesso: criar senha” com o e-mail '+email+'.')}catch(x){alert('Erro ao salvar gestor: '+x.message)}};
+function editGestor(g){$('#dlgOk').textContent='Salvar';dlg('Editar gestor',`<label for="wN">Nome</label><input id="wN" required value="${esc(g.nome)}"><label for="wM">Matrícula</label><input id="wM" value="${esc(g.matricula)}" disabled><label for="wE">E-mail (usado para entrar)</label><input id="wE" type="email" required value="${esc(g.email)}">${g.id===gestor.id?'<p class="mut">Se trocar o seu próprio e-mail, você precisará criar senha de novo com o e-mail novo.</p>':''}`,async()=>{
+ const email=$('#wE').value.trim().toLowerCase();if(!emailOk(email))throw new Error('Informe um e-mail válido.');if(gestores.some(x=>x.id!==g.id&&String(x.email||'').toLowerCase()===email))throw new Error('Este e-mail já é de outro gestor.');
+ await db.collection('gestores').doc(g.id).update({nome:cap($('#wN').value),email})})}
 $('#historySwitch').onclick=e=>{const b=e.target.closest('button[data-history-kind]');if(!b)return;historyKind=b.dataset.historyKind;render()};
 $('#photoSwitch').onclick=e=>{const b=e.target.closest('button[data-photo-kind]');if(!b)return;photoKind=b.dataset.photoKind;render()};
 $('#uCsv').onclick=()=>{const l=[['Tablet','Nome','Sobrenome','Matricula','Tipo','Retirada','Devolucao','Duracao','Chip na retirada','Estado devolucao','Termo aceito','Fotos','Observacoes']].concat(filtUsos().map(u=>[u.tabletCodigo,u.nome,u.sobrenome,u.matricula,u.tipoUsuario==='freelancer-rpa'?'Freelancer RPA':'Colaborador',fmtH(u.inicio),fmtH(u.fim),u.fim?fmtD(u.fim-u.inicio):'em uso',u.chip==='sim'?'Sim':u.chip==='nao'?'Nao':'',!u.chkDev?'em uso':u.chkDev.includes('nok')?'Avaria':'OK',u.termoAceito?'Sim '+fmtH(u.termoEm):'',[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>f.nome).join(' '),[u.obsRet,u.obsDev].filter(Boolean).join(' | ')]));
