@@ -55,8 +55,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
 .seg button.on.ok{background:var(--ok);border-color:var(--ok);color:#fff}.seg button.on.nok{background:var(--bad);border-color:var(--bad);color:#fff}
 .timer{font-size:clamp(40px,10vw,64px);font-weight:900;color:var(--or);font-variant-numeric:tabular-nums;line-height:1}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:10px}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--ln)}
-.drop{display:block;border:2px dashed var(--or);border-radius:14px;padding:20px;text-align:center;background:var(--soft);cursor:pointer;font-weight:700;color:var(--or2)}
-.foot{text-align:center;margin-top:36px}.foot button{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px}
+.drop{display:block;border:2px dashed var(--or);border-radius:14px;padding:20px;text-align:center;background:var(--soft);cursor:pointer;font-weight:700;color:var(--or2)}.foot{text-align:center;margin-top:36px}.foot button{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px}
 .invList{display:grid;gap:8px}
 .invItem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
 .invItem b{font-size:16px}.invItem small{display:block;color:var(--mut);font-size:13px}
@@ -89,7 +88,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
     <label>Checklist de estado na retirada</label><div class="chk" id="rChk"></div>
     <div class="ck" style="margin-top:8px"><span>Tablet está com chip?</span><div class="seg" id="rChip"><button type="button" class="ok" data-v="sim">OK</button><button type="button" class="nok" data-v="nao">Avaria</button></div></div>
     <label>Foto da tela ligada</label>
-    <label class="drop" for="rFotos">📷 Toque para tirar ou anexar a foto da tela ligada</label><input id="rFotos" type="file" accept="image/*" capture="environment" multiple class="hide">
+    <label class="drop" for="rFotos">📷 Toque para tirar a foto ou escolher da galeria</label><input id="rFotos" type="file" accept="image/*" multiple class="hide">
     <div class="thumbs" id="rThumbs"></div>
     <label for="rObs">Observações (opcional)</label><textarea id="rObs" rows="2"></textarea>
     <label class="termo" for="rTermo"><input type="checkbox" id="rTermo"><span id="rTermoTxt"></span></label>
@@ -108,7 +107,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
     <p class="mut">Tempo de uso</p><div class="timer" id="dTimer">00:00:00</div>
     <label>Checklist de estado na devolução</label><div class="chk" id="dChk"></div>
     <label>Fotos do tablet (frente, verso e laterais) — obrigatório</label>
-    <label class="drop" for="dFotos">Toque para tirar ou anexar fotos</label><input id="dFotos" type="file" accept="image/*" multiple capture="environment" class="hide" aria-required="true">
+    <label class="drop" for="dFotos">📷 Toque para tirar fotos ou escolher da galeria</label><input id="dFotos" type="file" accept="image/*" multiple class="hide" aria-required="true">
     <div class="thumbs" id="dThumbs"></div>
     <label for="dObs">Observações (opcional)</label><textarea id="dObs" rows="2"></textarea>
     <p class="err" id="dErr"></p>
@@ -283,7 +282,8 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
 <script>window.onerror=(m)=>{const e=document.getElementById('loadMsg');if(e&&!document.getElementById('loading').classList.contains('hide'))e.textContent='Erro no código: '+m+' — verifique se a URL e a chave foram coladas entre as aspas simples.'}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>/* reserva: se o jsDelivr falhar ou estiver bloqueado na rede, carrega a mesma biblioteca pelo unpkg */window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <script>
 {
 const RECUP=/type=recovery/.test(location.hash),URL_APP=location.origin+location.pathname;
@@ -293,7 +293,7 @@ const SUPABASE_URL='https://ygjifixeanihrxsvhwzz.supabase.co';
 const SUPABASE_KEY='sb_publishable_9czhyllHHVv6ZFDTHzroxg_du_D7AwN';
 // =======================================================================
 let sb=null,ERRO_INI='';
-try{if(!window.supabase)ERRO_INI='A biblioteca do Supabase não carregou (verifique a internet ou bloqueio da rede da empresa).';
+try{if(!window.supabase)ERRO_INI='A biblioteca do Supabase não carregou. Teste em outra rede (ex.: 4G): se lá funcionar, a rede da empresa está bloqueando cdn.jsdelivr.net e unpkg.com — peça à TI para liberar.';
  else if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(SUPABASE_URL.trim()))ERRO_INI='A URL do Supabase no código está errada. Ela deve ser assim: https://xxxxx.supabase.co (sem nada depois).';
  else if(SUPABASE_KEY.includes('COLE_AQUI')||SUPABASE_KEY.trim().length<20)ERRO_INI='A chave do Supabase não foi colada no código.';
  else sb=supabase.createClient(SUPABASE_URL.trim().replace(/\/$/,''),SUPABASE_KEY.trim(),{auth:{storage:window.sessionStorage,persistSession:true,detectSessionInUrl:true}});}catch(x){ERRO_INI='Erro ao iniciar o Supabase: '+x.message}
