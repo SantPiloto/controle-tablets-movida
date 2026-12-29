@@ -224,7 +224,11 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
       <button type="button" class="on" data-photo-kind="colaboradores" aria-pressed="true">Colaboradores Movida</button>
       <button type="button" data-photo-kind="freelancers" aria-pressed="false">Freelancers RPA</button>
     </div>
-    <div class="tools"><input id="fBusca" placeholder="Filtrar por nome ou matrícula"></div>
+    <div class="history-switch" id="photoTipoSwitch" role="group" aria-label="Momento da foto">
+      <button type="button" class="on" data-photo-tipo="retirada" aria-pressed="true">Retiradas</button>
+      <button type="button" data-photo-tipo="devolucao" aria-pressed="false">Devoluções</button>
+    </div>
+    <div class="tools"><input id="fBusca" placeholder="Filtrar por nome ou matrícula"><select id="fOrdem" aria-label="Ordenar fotos por data"><option value="desc">Data: mais recentes primeiro</option><option value="asc">Data: mais antigas primeiro</option></select></div>
     <p class="mut">Fotos separadas por tipo de usuário, nomeadas como <b>primeironome_matrícula_tablet_data</b> e agrupadas por pessoa. <b>Elas são excluídas automaticamente 25h após a devolução</b>, exceto as <b>permanentes</b>: devoluções com avaria ficam fixadas sozinhas, e as demais podem ser fixadas em Histórico de uso › Editar.</p>
     <div class="gal" id="gal"></div>
   </div>
@@ -326,7 +330,7 @@ const cpfNormalizado=s=>String(s??'').replace(/\D/g,'');
 const ITENS=['Tela sem trincas ou riscos','Carcaça sem amassados','Liga e funciona normalmente','Bateria carregada','Carregador e cabo','Capa protetora'];
 const ST={disponivel:'Disponível',em_uso:'Em uso',indisponivel:'Indisponível',manutencao:'Manutenção'};
 let pubInv=null,admIniciado=false,recuperando=RECUP,entrando=false,devIdent='',colabSeq=0,colabTimer=null;
-let fotosRet=[],db=null,tablets=[],usos=[],gestores=[],gestor=null,usoDev=null,fotos=[],tick=null,aba='painel',fluxo='',freelancer=false,photoIndices={},historyKind='colaboradores',photoKind='colaboradores';
+let fotosRet=[],db=null,tablets=[],usos=[],gestores=[],gestor=null,usoDev=null,fotos=[],tick=null,aba='painel',fluxo='',freelancer=false,photoIndices={},historyKind='colaboradores',photoKind='colaboradores',photoTipo='retirada';
 const fmtD=ms=>{if(!ms&&ms!==0)return'—';const s=Math.max(0,Math.floor(ms/1000));return[s/3600|0,(s%3600)/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const fmtH=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const show=id=>{['loading','pub','login','adm'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));$('#hdrBtn').classList.toggle('hide',id!=='adm')};
@@ -520,6 +524,7 @@ $('#gSenha').onclick=()=>{novaSenha();$('#dlgT').textContent='Trocar minha senha
 // ---------- gerência ----------
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;aba=b.dataset.t;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('#adm > [data-v]').forEach(v=>v.classList.toggle('hide',v.dataset.v!==aba));render()};
 ['#tBusca','#uBusca','#uData','#fBusca'].forEach(s=>$(s).oninput=render);
+$('#fOrdem').onchange=()=>{photoIndices={};render()};
 const pill=s=>`<span class="pill p-${esc(s)}">${ST[s]||esc(s)}</span>`;
 const estado=u=>!u.chkDev?'<span class="pill p-em_uso">Em uso</span>':u.chkDev.includes('nok')?'<span class="pill p-indisponivel">Avaria</span>':'<span class="pill p-disponivel">OK</span>';
 const semUsoAtivo=t=>t.status==='em_uso'&&!usos.some(u=>u.status==='ativo'&&(u.tabletId===t.id||u.id===t.usoAtual));
@@ -540,8 +545,13 @@ function render(){if(!gestor)return;
  $('#tUsos').innerHTML=categoriaUsos.map(u=>`<tr><td>${esc(u.tabletCodigo)}</td><td>${esc(u.nome+' '+u.sobrenome)}</td><td>${esc(u.matricula)}</td><td>${fmtH(u.inicio)}</td><td>${fmtH(u.fim)}</td><td class="n">${u.fim?fmtD(u.fim-u.inicio):fmtD(Date.now()-u.inicio)}</td><td>${u.chip==='sim'?'Com chip':u.chip==='nao'?'Sem chip':'—'}</td><td>${estado(u)}</td><td class="n">${(u.fotosRet||[]).length+(u.fotos||[]).length}${u.fotosPermanentes?' 📌':''}</td><td class="act"><button class="btn sm sec" data-eu="${esc(u.id)}">Editar</button> <button class="btn sm dan" data-xu="${esc(u.id)}">Excluir</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut">Nenhum registro nesta categoria.</td></tr>';
  $$('#historySwitch button').forEach(b=>{const selected=b.dataset.historyKind===historyKind;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected))});
  $$('#photoSwitch button').forEach(b=>{const selected=b.dataset.photoKind===photoKind;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected))});
- const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>(photoKind==='freelancers'?u.tipoUsuario==='freelancer-rpa':u.tipoUsuario!=='freelancer-rpa')&&[...(u.fotosRet||[]),...(u.fotos||[])].length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>({...f,exp:(u.fim||Date.now())+TTL,perm:!!u.fotosPermanentes})))});
- $('#gal').innerHTML=Object.keys(grp).sort().map(k=>{const fotosGrupo=grp[k],i=Math.min(photoIndices[k]||0,fotosGrupo.length-1),f=fotosGrupo[i],url=pub(f.id);photoIndices[k]=i;return `<div><div class="who">${esc(k)} <span class="mut">(${fotosGrupo.length} fotos)</span></div><div class="ph"><button type="button" class="btn sec photo-nav" data-photo-prev="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Foto anterior"${i===0?' disabled':''}>‹</button><a class="photo-link" href="${esc(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(url)}" alt="Foto ${i+1} de ${fotosGrupo.length}"><span>${esc(f.nome)} · ${i+1} de ${fotosGrupo.length}</span><br>${f.perm?'<b style="color:var(--ok)">📌 permanente</b>':`<b style="color:var(--bad)">expira em ${Math.max(0,Math.ceil((f.exp-Date.now())/36e5))}h</b>`}</a><button type="button" class="btn sec photo-nav" data-photo-next="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Próxima foto"${i===fotosGrupo.length-1?' disabled':''}>›</button></div></div>`}).join('')||'<p class="mut">Nenhuma foto disponível.</p>';
+ $$('#photoTipoSwitch button').forEach(b=>{const selected=b.dataset.photoTipo===photoTipo;b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected))});
+ const fq=$('#fBusca').value.toLowerCase(),grp={};usos.filter(u=>(photoKind==='freelancers'?u.tipoUsuario==='freelancer-rpa':u.tipoUsuario!=='freelancer-rpa')&&(photoTipo==='retirada'?u.fotosRet||[]:u.fotos||[]).length&&(u.nome+' '+u.sobrenome+' '+u.matricula).toLowerCase().includes(fq)).forEach(u=>{const k=u.nome.split(' ')[0]+' · '+u.matricula;(grp[k]=grp[k]||[]).push(...(photoTipo==='retirada'?(u.fotosRet||[]).map(f=>({...f,tipo:'Retirada',em:dataFoto(f)||u.inicio})):(u.fotos||[]).map(f=>({...f,tipo:'Devolução',em:dataFoto(f)||u.fim}))).map(f=>({...f,tablet:u.tabletCodigo,exp:(u.fim||Date.now())+TTL,perm:!!u.fotosPermanentes})))});
+ const asc=$('#fOrdem').value==='asc',ordData=(a,b)=>asc?(a||0)-(b||0):(b||0)-(a||0);
+ Object.values(grp).forEach(l=>l.sort((a,b)=>ordData(a.em,b.em)));
+ // pessoas ordenadas pela foto mais recente (ou mais antiga) de cada uma
+ const chavesFotos=Object.keys(grp).sort((a,b)=>ordData(grp[a][0].em,grp[b][0].em)||a.localeCompare(b,'pt'));
+ $('#gal').innerHTML=chavesFotos.map(k=>{const fotosGrupo=grp[k],i=Math.min(photoIndices[k]||0,fotosGrupo.length-1),f=fotosGrupo[i],url=pub(f.id);photoIndices[k]=i;return `<div><div class="who">${esc(k)} <span class="mut">(${fotosGrupo.length} fotos)</span></div><div class="ph"><button type="button" class="btn sec photo-nav" data-photo-prev="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Foto anterior"${i===0?' disabled':''}>‹</button><a class="photo-link" href="${esc(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(url)}" alt="Foto ${i+1} de ${fotosGrupo.length}"><b style="display:block;color:var(--ink);font-size:14px">${esc(f.tipo)} · Tablet ${esc(f.tablet)} · ${fmtFoto(f.em)}</b><span>${esc(f.nome)} · ${i+1} de ${fotosGrupo.length}</span><br>${f.perm?'<b style="color:var(--ok)">📌 permanente</b>':`<b style="color:var(--bad)">expira em ${Math.max(0,Math.ceil((f.exp-Date.now())/36e5))}h</b>`}</a><button type="button" class="btn sec photo-nav" data-photo-next="${esc(k)}" data-photo-count="${fotosGrupo.length}" aria-label="Próxima foto"${i===fotosGrupo.length-1?' disabled':''}>›</button></div></div>`}).join('')||'<p class="mut">Nenhuma foto disponível.</p>';
  renderInvAdm();renderColab();renderInd();renderJanela();
  $('#tGest').innerHTML=gestores.map(g=>`<tr><td>${esc(g.nome)}${g.id===gestor.id?' <span class="mut">(você)</span>':''}</td><td>${esc(g.matricula)}</td><td>${g.email?esc(g.email):'<span class="pill p-indisponivel">sem e-mail — não consegue entrar</span>'}</td><td class="act"><button class="btn sm sec" data-eg="${esc(g.id)}">Editar</button>${g.id!==gestor.id?` <button class="btn sm dan" data-xg="${esc(g.id)}">Remover</button>`:''}</td></tr>`).join('');
 }
@@ -724,6 +734,9 @@ function invVer(id){const inv=invs.find(i=>i.id===id);if(!inv)return;
  dlg(`Inventário de ${fmtH(inv.inicio)} · ${inv.responsavel}`,`<div style="max-height:60vh;overflow:auto"><table class="stack"><thead><tr><th>Tablet</th><th>Resultado</th><th>Itens com avaria</th><th>Chip</th><th>Observação</th><th class="n">Fotos</th><th>Validado em</th></tr></thead><tbody>${invRowsHtml(inv)}</tbody></table></div>`,async()=>{});$('#dlgOk').textContent='Fechar'}
 
 const TTL=25*36e5;let purging=false;
+// Data da foto: lida do nome do arquivo (..._AAAAMMDD-HHMM_...), que registra o momento do envio
+const dataFoto=f=>{const m=String(f?.nome||'').match(/_(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})_/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():null};
+const fmtFoto=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'data não registrada';
 async function purge(){if(!gestor||purging)return;const assets=ASSETS;if(!assets)return;purging=true;
  try{for(const u of usos.filter(u=>!u.fotosPermanentes&&u.fim&&[...(u.fotosRet||[]),...(u.fotos||[])].length&&Date.now()-u.fim>TTL)){const todas=[...(u.fotosRet||[]),...(u.fotos||[])];for(const f of todas){try{await assets.delete(f.id)}catch{}}
   await db.collection('usos').doc(u.id).update({fotos:[],fotosRet:[],fotosExcluidas:todas.length})}}finally{purging=false}}
@@ -781,7 +794,8 @@ function editGestor(g){$('#dlgOk').textContent='Salvar';dlg('Editar gestor',`<la
  const email=$('#wE').value.trim().toLowerCase();if(!emailOk(email))throw new Error('Informe um e-mail válido.');if(gestores.some(x=>x.id!==g.id&&String(x.email||'').toLowerCase()===email))throw new Error('Este e-mail já é de outro gestor.');
  await db.collection('gestores').doc(g.id).update({nome:cap($('#wN').value),email})})}
 $('#historySwitch').onclick=e=>{const b=e.target.closest('button[data-history-kind]');if(!b)return;historyKind=b.dataset.historyKind;render()};
-$('#photoSwitch').onclick=e=>{const b=e.target.closest('button[data-photo-kind]');if(!b)return;photoKind=b.dataset.photoKind;render()};
+$('#photoSwitch').onclick=e=>{const b=e.target.closest('button[data-photo-kind]');if(!b)return;photoKind=b.dataset.photoKind;photoIndices={};render()};
+$('#photoTipoSwitch').onclick=e=>{const b=e.target.closest('button[data-photo-tipo]');if(!b)return;photoTipo=b.dataset.photoTipo;photoIndices={};render()};
 $('#uCsv').onclick=()=>{const l=[['Tablet','Nome','Sobrenome','Matricula','Tipo','Retirada','Devolucao','Duracao','Chip na retirada','Estado devolucao','Termo aceito','Fotos','Observacoes']].concat(filtUsos().map(u=>[u.tabletCodigo,u.nome,u.sobrenome,u.matricula,u.tipoUsuario==='freelancer-rpa'?'Freelancer RPA':'Colaborador',fmtH(u.inicio),fmtH(u.fim),u.fim?fmtD(u.fim-u.inicio):'em uso',u.chip==='sim'?'Sim':u.chip==='nao'?'Nao':'',!u.chkDev?'em uso':u.chkDev.includes('nok')?'Avaria':'OK',u.termoAceito?'Sim '+fmtH(u.termoEm):'',[...(u.fotosRet||[]),...(u.fotos||[])].map(f=>f.nome).join(' '),[u.obsRet,u.obsDev].filter(Boolean).join(' | ')]));
  baixarExcel(`historico_tablets_${historyKind}_${hoje()}`,{'Historico':l})};
 $('#qGen').onclick=()=>{const u=$('#qUrl').value.trim();if(!/^https:\/\//.test(u))return;const box=$('#qrBox');box.innerHTML='';box.classList.remove('hide');if(window.QRCode)new QRCode(box,{text:u,width:240,height:240,colorDark:'#FF6B00',colorLight:'#ffffff'});else box.textContent='Biblioteca de QR indisponível.'};
