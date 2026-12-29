@@ -55,7 +55,9 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
 .seg button.on.ok{background:var(--ok);border-color:var(--ok);color:#fff}.seg button.on.nok{background:var(--bad);border-color:var(--bad);color:#fff}
 .timer{font-size:clamp(40px,10vw,64px);font-weight:900;color:var(--or);font-variant-numeric:tabular-nums;line-height:1}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:10px}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--ln)}
-.drop{display:block;border:2px dashed var(--or);border-radius:14px;padding:20px;text-align:center;background:var(--soft);cursor:pointer;font-weight:700;color:var(--or2)}.foot{text-align:center;margin-top:36px}.foot button{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px}
+.drop{display:block;border:2px dashed var(--or);border-radius:14px;padding:20px;text-align:center;background:var(--soft);cursor:pointer;font-weight:700;color:var(--or2)}
+button.drop{width:100%;min-height:64px;font-size:16px}
+.pickMenu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pickMenu .btn{min-height:56px}.foot{text-align:center;margin-top:36px}.foot button{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px}
 .invList{display:grid;gap:8px}
 .invItem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
 .invItem b{font-size:16px}.invItem small{display:block;color:var(--mut);font-size:13px}
@@ -88,7 +90,9 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
     <label>Checklist de estado na retirada</label><div class="chk" id="rChk"></div>
     <div class="ck" style="margin-top:8px"><span>Tablet está com chip?</span><div class="seg" id="rChip"><button type="button" class="ok" data-v="sim">OK</button><button type="button" class="nok" data-v="nao">Avaria</button></div></div>
     <label>Foto da tela ligada</label>
-    <label class="drop" for="rFotos">📷 Toque para tirar a foto ou escolher da galeria</label><input id="rFotos" type="file" accept="image/*" multiple class="hide">
+    <button type="button" class="drop" data-pick="rPick">📷 Adicionar foto (câmera ou galeria)</button>
+    <div class="pickMenu hide" id="rPick"><button type="button" class="btn sec" data-abrir="rFotosCam">📷 Tirar foto</button><button type="button" class="btn sec" data-abrir="rFotos">🖼️ Galeria</button></div>
+    <input id="rFotosCam" type="file" accept="image/*" capture="environment" class="hide"><input id="rFotos" type="file" accept="image/*" multiple class="hide">
     <div class="thumbs" id="rThumbs"></div>
     <label for="rObs">Observações (opcional)</label><textarea id="rObs" rows="2"></textarea>
     <label class="termo" for="rTermo"><input type="checkbox" id="rTermo"><span id="rTermoTxt"></span></label>
@@ -107,7 +111,9 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
     <p class="mut">Tempo de uso</p><div class="timer" id="dTimer">00:00:00</div>
     <label>Checklist de estado na devolução</label><div class="chk" id="dChk"></div>
     <label>Fotos do tablet (frente, verso e laterais) — obrigatório</label>
-    <label class="drop" for="dFotos">📷 Toque para tirar fotos ou escolher da galeria</label><input id="dFotos" type="file" accept="image/*" multiple class="hide" aria-required="true">
+    <button type="button" class="drop" data-pick="dPick">📷 Adicionar fotos (câmera ou galeria)</button>
+    <div class="pickMenu hide" id="dPick"><button type="button" class="btn sec" data-abrir="dFotosCam">📷 Tirar foto</button><button type="button" class="btn sec" data-abrir="dFotos">🖼️ Galeria</button></div>
+    <input id="dFotosCam" type="file" accept="image/*" capture="environment" class="hide"><input id="dFotos" type="file" accept="image/*" multiple class="hide" aria-required="true">
     <div class="thumbs" id="dThumbs"></div>
     <label for="dObs">Observações (opcional)</label><textarea id="dObs" rows="2"></textarea>
     <p class="err" id="dErr"></p>
@@ -366,7 +372,7 @@ function sairAdm(){gestor=null;admIniciado=false;pararSubs();usos=[];gestores=[]
 // ---------- retirada ----------
 const iniciarRetirada=()=>{const disp=tablets.filter(t=>t.status==='disponivel');
  $('#rTab').innerHTML=disp.length?'<option value="">Selecione…</option>'+disp.map(t=>`<option value="${esc(t.id)}">${esc(t.codigo)}${t.modelo?' · '+esc(t.modelo):''}</option>`).join(''):'<option value="">Nenhum tablet disponível no momento</option>';
- chk($('#rChk'));$$('#rChip button').forEach(b=>b.classList.remove('on'));fotosRet=[];$('#rThumbs').innerHTML='';err('#rErr');$('#fRet').reset();
+ chk($('#rChk'));$$('#rChip button').forEach(b=>b.classList.remove('on'));fotosRet=[];$('#rThumbs').innerHTML='';$('#rPick').classList.add('hide');err('#rErr');$('#fRet').reset();
  $('#rMatLabel').textContent=freelancer?'CPF':'Matrícula';$('#rMat').placeholder=freelancer?'Somente números':'';
  $('#rMat').inputMode='numeric';$('#rNome').readOnly=false;$('#rMatHint').textContent='';$('#rTermoTxt').textContent=TERMO;pv('fRet')};
 $('#rMat').oninput=()=>{if(freelancer)return;const m=normMat($('#rMat').value),h=$('#rMatHint'),seq=++colabSeq;clearTimeout(colabTimer);
@@ -379,7 +385,11 @@ $('#goRet').onclick=()=>{fluxo='ret';pv('pIdentidade')};
 $('#goDev').onclick=()=>{fluxo='dev';pv('pIdentidade')};
 $('#freelancerSim').onclick=()=>{freelancer=true;if(fluxo==='ret')iniciarRetirada();else iniciarDevolucao()};
 $('#freelancerNao').onclick=()=>{freelancer=false;if(fluxo==='ret')iniciarRetirada();else iniciarDevolucao()};
-$('#rFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotosRet.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#rThumbs').append(i)}catch(x){err('#rErr',x.message)}}e.target.value=''};
+// Botão único de foto: abre o menu Tirar foto / Galeria e aciona o campo certo
+document.addEventListener('click',e=>{const p=e.target.closest('[data-pick]'),a=e.target.closest('[data-abrir]');
+ if(p){$('#'+p.dataset.pick).classList.toggle('hide');return}
+ if(a){a.parentNode.classList.add('hide');$('#'+a.dataset.abrir).click()}});
+$('#rFotos').onchange=$('#rFotosCam').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotosRet.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#rThumbs').append(i)}catch(x){err('#rErr',x.message)}}e.target.value=''};
 $('#fRet').onsubmit=async e=>{e.preventDefault();const tab=tablets.find(t=>t.id===$('#rTab').value),c=readChk($('#rChk')),mat=$('#rMat').value.trim(),identificador=freelancer?cpfNormalizado(mat):normMat(mat);
  if(freelancer&&!cpfValido(mat))return err('#rErr','Informe um CPF válido.');
  if(!freelancer&&!identificador)return err('#rErr','Informe uma matrícula válida.');
@@ -413,10 +423,10 @@ $('#fDevBusca').onsubmit=async e=>{e.preventDefault();const identificador=freela
  if(ativos.length>1){if($('#dSelBox').classList.contains('hide')||!$('#dSel').value){$('#dSel').innerHTML='<option value="">Selecione…</option>'+ativos.map(u=>`<option value="${esc(u.id)}">Tablet ${esc(u.tabletCodigo)} · retirado ${fmtH(u.inicio)}</option>`).join('');$('#dSelBox').classList.remove('hide');return err('#dErr0','Você tem '+ativos.length+' tablets em uso. Escolha qual está devolvendo.')}
   usoDev=ativos.find(u=>u.id===$('#dSel').value)}else usoDev=ativos[0];
  if(!usoDev)return err('#dErr0','Escolha qual tablet está devolvendo.');err('#dErr0');
- $('#dTit').textContent=`Devolução · Tablet ${usoDev.tabletCodigo} · ${usoDev.nome}`;chk($('#dChk'));fotos=[];$('#dThumbs').innerHTML='';$('#dObs').value='';err('#dErr');
+ $('#dTit').textContent=`Devolução · Tablet ${usoDev.tabletCodigo} · ${usoDev.nome}`;chk($('#dChk'));fotos=[];$('#dThumbs').innerHTML='';$('#dPick').classList.add('hide');$('#dObs').value='';err('#dErr');
  clearInterval(tick);const up=()=>$('#dTimer').textContent=fmtD(Date.now()-usoDev.inicio);up();tick=setInterval(up,1000);pv('fDev')};
 const shrink=f=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);c.toBlob(b=>b?res(b):rej(new Error('imagem inválida')),'image/jpeg',.82)};img.onerror=()=>rej(new Error('Não foi possível ler a imagem'));img.src=URL.createObjectURL(f)});
-$('#dFotos').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotos.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#dThumbs').append(i)}catch(x){err('#dErr',x.message)}}e.target.value=''};
+$('#dFotos').onchange=$('#dFotosCam').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f);fotos.push(b);const i=document.createElement('img');i.src=URL.createObjectURL(b);$('#dThumbs').append(i)}catch(x){err('#dErr',x.message)}}e.target.value=''};
 $('#fDev').onsubmit=async e=>{e.preventDefault();const c=readChk($('#dChk'));
  if(c.includes(null))return err('#dErr','Marque todos os itens do checklist.');if(!fotos.length)return err('#dErr','O anexo das imagens é obrigatório.');
  $('#dBtn').disabled=true;try{const u=usoDev,d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
