@@ -296,7 +296,7 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,94vw);background
 <script>/* reserva: se o jsDelivr falhar ou estiver bloqueado na rede, carrega a mesma biblioteca pelo unpkg */window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <script>
 {
-const RECUP=/type=recovery/.test(location.hash),URL_APP=location.origin+location.pathname;
+const RECUP=/type=recovery/.test(location.hash),URL_APP=location.origin+location.pathname,FIRST_ACCESS_RECOVERY='movida_primeiro_acesso_recuperacao';
 
 // ===== CONFIGURAÇÃO SUPABASE (preencha com os dados do seu projeto) =====
 const SUPABASE_URL='https://ygjifixeanihrxsvhwzz.supabase.co';
@@ -353,8 +353,9 @@ const cpfValido=s=>{const n=cpfNormalizado(s);if(n.length!==11||/^(\d)\1{10}$/.t
  try{await carregarPub()}catch(x){clearTimeout(to);const m=x.message||String(x);$('#loadMsg').textContent=/pub_estado|function|schema cache|does not exist/i.test(m)?'Falta rodar no Supabase o script de segurança (supabase_seguranca.sql) no SQL Editor. ('+m+')':/api key|jwt|apikey|Invalid/i.test(m)?'A chave do Supabase está errada. Copie novamente a chave anon/publishable. ('+m+')':'Erro do Supabase: '+m;return}
  clearTimeout(to);show('pub');pv('pHome');
  setInterval(()=>{if(!gestor)carregarPub().catch(()=>{})},8000);
- sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(novaSenha,0);else if(ev==='SIGNED_IN'&&!gestor&&!recuperando)setTimeout(()=>finalizarAcesso(true),0)});
- const ss=await sb.auth.getSession();if(ss.data&&ss.data.session&&!recuperando)finalizarAcesso(true);
+ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(novaSenha,0);else if(ev==='SIGNED_IN'&&!gestor&&!recuperando)setTimeout(()=>{const email=sessionStorage.getItem(FIRST_ACCESS_RECOVERY);if(email)prepararPrimeiroAcesso(email);else finalizarAcesso(true)},0)});
+ const ss=await sb.auth.getSession(),emailRecuperacao=sessionStorage.getItem(FIRST_ACCESS_RECOVERY);
+ if(ss.data?.session&&!recuperando){if(emailRecuperacao)prepararPrimeiroAcesso(emailRecuperacao);else finalizarAcesso(true)}
 })();
 const ordTab=l=>l.sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'pt',{numeric:true}));
 // Página pública: só o necessário, pela função pub_estado (sem nomes, matrículas ou CPFs)
@@ -448,6 +449,14 @@ $('#fDev').onsubmit=async e=>{e.preventDefault();const c=readChk($('#dChk'));
 const emailOk=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const lEmail=()=>$('#lEmail').value.trim().toLowerCase();
 let primeiroAcesso=false;
+function prepararPrimeiroAcesso(email=''){
+ primeiroAcesso=true;$('#lEmail').value=email||$('#lEmail').value;
+ $('#lMat').classList.remove('hide');$('#lMatLabel').classList.remove('hide');
+ $('#lSenha').autocomplete='new-password';$('#lBtn').textContent='Concluir primeiro acesso';
+ $('#lPrimeiro').textContent='Já tenho acesso: entrar';$('#lEsqueci').classList.add('hide');
+ $('#logHint').textContent='Informe a matrícula cadastrada como gestor e a senha da sua conta para concluir o acesso.';
+ show('login')
+}
 $('#goAdm').onclick=async()=>{$('#login').reset();err('#lErr');$('#lMsg').textContent='';show('login');
  primeiroAcesso=false;$('#lMat').classList.add('hide');$('#lMatLabel').classList.add('hide');$('#lEsqueci').classList.remove('hide');$('#lBtn').textContent='Entrar';$('#lPrimeiro').textContent='Primeiro acesso: cadastrar e-mail e senha';$('#lSenha').autocomplete='current-password';
  try{const s=await sb.auth.getSession();if(s.data&&s.data.session&&!recuperando){if(s.data.session.user.user_metadata?.cadastro_gestor===true)finalizarAcesso(false);else entrarGestor(false)}}catch(x){}};
@@ -460,6 +469,7 @@ async function finalizarAcesso(silencioso){
    if(r.error)throw new Error(r.error.message);
    const limpo=await sb.auth.updateUser({data:{matricula:null,cadastro_gestor:null}});
    if(limpo.error)throw new Error(limpo.error.message);
+   sessionStorage.removeItem(FIRST_ACCESS_RECOVERY);
   }
   await entrarGestor(silencioso)
  }catch(x){
@@ -494,7 +504,17 @@ $('#login').onsubmit=async e=>{e.preventDefault();err('#lErr');$('#lMsg').textCo
    const r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:URL_APP,data:{matricula,cadastro_gestor:true}}});
    if(r.error)return err('#lErr','Erro ao cadastrar: '+r.error.message);
    if(r.data.session){await finalizarAcesso(false);return}
-   if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length)return err('#lErr','Este e-mail já tem uma conta. Entre com ela e tente o primeiro acesso novamente para corrigir a matrícula.');
+   if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length){
+    const existente=await sb.auth.signInWithPassword({email,password:senha});
+    if(!existente.error){
+     sessionStorage.setItem(FIRST_ACCESS_RECOVERY,email);
+     const meta=await sb.auth.updateUser({data:{matricula,cadastro_gestor:true}});
+     if(meta.error)throw new Error(meta.error.message);
+     await finalizarAcesso(false);return
+    }
+    $('#lEsqueci').classList.remove('hide');
+    return err('#lErr','Este e-mail já tem uma conta no sistema. Se a senha informada não for a senha atual, toque em “Esqueci minha senha”. Depois, conclua o primeiro acesso com sua matrícula.')
+   }
    $('#lMsg').textContent=`Enviamos um link de confirmação para ${email}. Abra o link no mesmo navegador para concluir seu primeiro acesso.`
   }catch(x){err('#lErr','Erro ao cadastrar: '+x.message)}finally{$('#lBtn').disabled=false}
   return
@@ -512,12 +532,15 @@ $('#lPrimeiro').onclick=()=>{primeiroAcesso=!primeiroAcesso;err('#lErr');$('#lMs
  $('#lPrimeiro').textContent=primeiroAcesso?'Já tenho acesso: entrar':'Primeiro acesso: cadastrar e-mail e senha';
  $('#lEsqueci').classList.toggle('hide',primeiroAcesso)};
 $('#lEsqueci').onclick=async()=>{err('#lErr');$('#lMsg').textContent='';const email=lEmail();if(!emailOk(email))return err('#lErr','Digite seu e-mail no campo acima e toque de novo em “Esqueci minha senha”.');
- try{const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:URL_APP});if(r.error)return err('#lErr','Erro: '+r.error.message);
-  $('#lMsg').textContent='Se este e-mail tiver acesso, chegará um link para criar uma nova senha. Abra o link neste aparelho.'}
+ try{if(primeiroAcesso)sessionStorage.setItem(FIRST_ACCESS_RECOVERY,email);
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:URL_APP});if(r.error){sessionStorage.removeItem(FIRST_ACCESS_RECOVERY);return err('#lErr','Erro: '+r.error.message)}
+  $('#lMsg').textContent=primeiroAcesso?'Se o e-mail tiver uma conta, chegará um link para redefinir a senha. Abra-o neste aparelho; depois informe sua matrícula para vincular o gestor.':'Se este e-mail tiver acesso, chegará um link para criar uma nova senha. Abra o link neste aparelho.'}
  catch(x){err('#lErr','Erro: '+x.message)}};
-function novaSenha(){$('#dlgOk').textContent='Salvar';dlg('Criar nova senha','<label for="ns1">Nova senha (mínimo 8 caracteres)</label><input id="ns1" type="password" required autocomplete="new-password"><label for="ns2">Repita a nova senha</label><input id="ns2" type="password" required autocomplete="new-password">',async()=>{
+function novaSenha(){const emailRecuperacao=sessionStorage.getItem(FIRST_ACCESS_RECOVERY);$('#dlgOk').textContent='Salvar';dlg('Criar nova senha','<label for="ns1">Nova senha (mínimo 8 caracteres)</label><input id="ns1" type="password" required autocomplete="new-password"><label for="ns2">Repita a nova senha</label><input id="ns2" type="password" required autocomplete="new-password">',async()=>{
  const a=$('#ns1').value;if(a.length<8)throw new Error('Use pelo menos 8 caracteres.');if(a!==$('#ns2').value)throw new Error('As senhas não conferem.');
- const r=await sb.auth.updateUser({password:a});if(r.error)throw new Error(r.error.message);recuperando=false;if(gestor)setTimeout(()=>alert('Senha alterada.'),50);else setTimeout(()=>entrarGestor(false),0)})}
+ const r=await sb.auth.updateUser({password:a});if(r.error)throw new Error(r.error.message);recuperando=false;
+ if(emailRecuperacao){prepararPrimeiroAcesso(emailRecuperacao);$('#lMsg').textContent='Senha redefinida. Informe sua matrícula e a senha nova para concluir o primeiro acesso.'}
+ else if(gestor)setTimeout(()=>alert('Senha alterada.'),50);else setTimeout(()=>entrarGestor(false),0)})}
 $('#hdrBtn').onclick=()=>sairAdm();
 $('#gSenha').onclick=()=>{novaSenha();$('#dlgT').textContent='Trocar minha senha'};
 
