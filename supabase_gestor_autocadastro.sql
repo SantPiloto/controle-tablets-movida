@@ -34,19 +34,17 @@ begin
   end if;
 
   v_matricula := regexp_replace(coalesce(v_metadata->>'matricula', ''), '[[:space:].-]', '', 'g');
-  v_id := 'g' || regexp_replace(v_matricula, '[^A-Za-z0-9_]', '', 'g');
 
-  if v_matricula = '' or v_id = 'g' then
+  if v_matricula = '' then
     raise exception 'Informe uma matrícula válida.';
   end if;
 
   perform pg_advisory_xact_lock(hashtext(v_email));
 
-  select g.data
-    into v_data
+  select g.id, g.data
+    into v_id, v_data
     from public.gestores g
-   where g.id = v_id
-     and regexp_replace(coalesce(g.data->>'matricula', ''), '[[:space:].-]', '', 'g') = v_matricula
+   where regexp_replace(coalesce(g.data->>'matricula', ''), '[[:space:].-]', '', 'g') = v_matricula
    for update;
 
   if not found then
