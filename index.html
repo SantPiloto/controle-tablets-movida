@@ -447,7 +447,7 @@ $('#fDev').onsubmit=async e=>{e.preventDefault();const c=readChk($('#dChk'));
 // ---------- login ----------
 // Gestores entram com e-mail + senha (Supabase Auth). A sessão vale só nesta aba: fechou a aba, saiu.
 const emailOk=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-const lEmail=()=>$('#lEmail').value.trim().toLowerCase();
+const lEmail=()=>$('#lEmail').value.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').trim().toLowerCase();
 let primeiroAcesso=false;
 function prepararPrimeiroAcesso(email=''){
  primeiroAcesso=true;$('#lEmail').value=email||$('#lEmail').value;
@@ -495,6 +495,7 @@ $('#login').onsubmit=async e=>{e.preventDefault();err('#lErr');$('#lMsg').textCo
   if(senha.length<8)return err('#lErr','A senha precisa ter pelo menos 8 caracteres.');
   $('#lBtn').disabled=true;
   try{
+    $('#lEmail').value=email;
    const sessao=await sb.auth.getSession();
    if(sessao.data?.session){
     const meta=await sb.auth.updateUser({data:{matricula,cadastro_gestor:true}});
@@ -502,7 +503,9 @@ $('#login').onsubmit=async e=>{e.preventDefault();err('#lErr');$('#lMsg').textCo
     await finalizarAcesso(false);return
    }
    const r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:URL_APP,data:{matricula,cadastro_gestor:true}}});
-   if(r.error)return err('#lErr','Erro ao cadastrar: '+r.error.message);
+   if(r.error)return err('#lErr',/email address .* is invalid/i.test(r.error.message)
+    ?'O Supabase rejeitou este e-mail. Confira o endereço e digite-o novamente sem espaços. Se continuar, é preciso verificar as configurações de e-mail/cadastro no Supabase.'
+    :'Erro ao cadastrar: '+r.error.message);
    if(r.data.session){await finalizarAcesso(false);return}
    if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length){
     const existente=await sb.auth.signInWithPassword({email,password:senha});
