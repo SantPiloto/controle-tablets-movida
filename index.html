@@ -503,9 +503,22 @@ $('#login').onsubmit=async e=>{e.preventDefault();err('#lErr');$('#lMsg').textCo
     await finalizarAcesso(false);return
    }
    const r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:URL_APP,data:{matricula,cadastro_gestor:true}}});
-   if(r.error)return err('#lErr',/email address .* is invalid/i.test(r.error.message)
-    ?'O Supabase rejeitou este e-mail. Confira o endereço e digite-o novamente sem espaços. Se continuar, é preciso verificar as configurações de e-mail/cadastro no Supabase.'
-    :'Erro ao cadastrar: '+r.error.message);
+   if(r.error){
+    if(/email rate limit exceeded/i.test(r.error.message)){
+     const existente=await sb.auth.signInWithPassword({email,password:senha});
+     if(!existente.error){
+      sessionStorage.setItem(FIRST_ACCESS_RECOVERY,email);
+      const meta=await sb.auth.updateUser({data:{matricula,cadastro_gestor:true}});
+      if(meta.error)throw new Error(meta.error.message);
+      await finalizarAcesso(false);return
+     }
+     $('#lEsqueci').classList.remove('hide');
+     return err('#lErr','O Supabase limitou o envio de e-mails de confirmação. Se esta conta já existia, use a senha atual no primeiro acesso ou volte para “Entrar”. Se não lembra a senha, será preciso aguardar a liberação do envio de e-mails ou pedir ao administrador para configurar SMTP próprio no Supabase.')
+    }
+    return err('#lErr',/email address .* is invalid/i.test(r.error.message)
+     ?'O Supabase rejeitou este e-mail. Confira o endereço e digite-o novamente sem espaços. Se continuar, é preciso verificar as configurações de e-mail/cadastro no Supabase.'
+     :'Erro ao cadastrar: '+r.error.message)
+   }
    if(r.data.session){await finalizarAcesso(false);return}
    if(r.data.user&&Array.isArray(r.data.user.identities)&&!r.data.user.identities.length){
     const existente=await sb.auth.signInWithPassword({email,password:senha});
